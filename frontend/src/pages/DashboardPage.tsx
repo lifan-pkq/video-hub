@@ -12,9 +12,10 @@ import {
   type Stats,
   type TaskSummary,
 } from '../api'
-import { Button, EmptyState, PageHeader, Panel, StatCard } from '../ui'
+import { Button, EmptyState, Panel, StatCard } from '../ui'
 import RequestState from '../ui/RequestState'
 import StatusBadge from '../components/StatusBadge'
+import { WorkbenchLayout } from '../components/WorkbenchLayout'
 
 function healthRows(health: HealthReport): Array<{ label: string; state: string; detail: string }> {
   if (health.capabilities?.length) {
@@ -76,67 +77,77 @@ export default function DashboardPage() {
   const recentTasks = tasks.slice(0, 6)
 
   return (
-    <div>
-      <PageHeader
-        title="工作台概览"
-        desc="看库存、任务和本机能力。要处理具体素材，去创作工作台。"
-        extra={<Link to="/workbench"><Button variant="primary" icon={<SquaresFour size={15} />}>打开工作台</Button></Link>}
-      />
-      <div className="vh-quick-actions" aria-label="快捷入口">
-        <Link to="/workbench">创作工作台</Link>
-        <Link to="/edit">智能剪辑</Link>
-        <Link to="/download">下载素材</Link>
-        <Link to="/tasks">任务中心</Link>
-      </div>
-      <RequestState error={error} hasData={hasData} loading={loading} onRetry={load} className="mb-4" />
-      {stats && (
-        <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Link to="/videos"><StatCard label="视频素材" value={stats.videos.count} sub={`${stats.videos.high_quality} 条高质 · ${formatSize(stats.videos.size)}`} icon={<FilmSlate size={18} />} /></Link>
-          <Link to="/videos"><StatCard label="已理解素材" value={stats.videos.analyzed} sub="可直接进剪辑或导出" icon={<MagicWand size={18} />} /></Link>
-          <Link to="/record"><StatCard label="录制中" value={stats.recordings.active} sub={`共 ${stats.recordings.total} 条记录`} icon={<Broadcast size={18} />} /></Link>
-          <Link to="/tasks"><StatCard label="进行中任务" value={stats.tasks.running} sub={`今天新增 ${stats.tasks.today} 个`} icon={<DownloadSimple size={18} />} /></Link>
+    <WorkbenchLayout
+      title="工作台概览"
+      subtitle="看库存、任务和本机能力。要处理具体素材，去创作工作台。"
+      extra={<Link to="/workbench"><Button variant="primary" icon={<SquaresFour size={15} />}>打开工作台</Button></Link>}
+      listLabel="最近任务"
+      listCount={recentTasks.length}
+      banner={<RequestState error={error} hasData={hasData} loading={loading} onRetry={load} />}
+      list={recentTasks.length === 0 ? (
+        <p className="studio-empty">下载或剪辑开始后，任务会出现在这里。</p>
+      ) : (
+        <div role="listbox" aria-label="最近任务">
+          {recentTasks.map((task) => (
+            <Link key={task.id} to="/tasks" className="stage-clip">
+              <span className="stage-clip-text">
+                <strong>{task.title}</strong>
+                <em>{formatRelative(task.created_at)}</em>
+              </span>
+              <StatusBadge status={task.status} />
+            </Link>
+          ))}
         </div>
       )}
-      <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="最近任务" extra={<Link to="/tasks" className="text-xs text-accent">任务中心 →</Link>}>
-          {recentTasks.length === 0 ? (
-            <EmptyState icon={<DownloadSimple size={24} />} title="还没有任务" desc="下载或剪辑开始后，进度会出现在这里。" action={<Link to="/download"><Button size="sm">去下载</Button></Link>} />
-          ) : (
-            <ul className="divide-y divide-line-soft">
-              {recentTasks.map((task) => (
-                <li key={task.id} className="flex items-center gap-2 py-2.5">
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-ink-1">{task.title}</span>
-                  <StatusBadge status={task.status} />
-                  <span className="shrink-0 text-[11px] text-ink-4">{formatRelative(task.created_at)}</span>
-                </li>
-              ))}
-            </ul>
+      canvas={(
+        <div className="stage-stack">
+          <div className="vh-quick-actions" aria-label="快捷入口">
+            <Link to="/workbench">创作工作台</Link>
+            <Link to="/edit">智能剪辑</Link>
+            <Link to="/download">下载素材</Link>
+            <Link to="/tasks">任务中心</Link>
+          </div>
+          {stats && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Link to="/videos"><StatCard label="视频素材" value={stats.videos.count} sub={`${stats.videos.high_quality} 条高质 · ${formatSize(stats.videos.size)}`} icon={<FilmSlate size={18} />} /></Link>
+              <Link to="/videos"><StatCard label="已理解素材" value={stats.videos.analyzed} sub="可直接进剪辑或导出" icon={<MagicWand size={18} />} /></Link>
+              <Link to="/record"><StatCard label="录制中" value={stats.recordings.active} sub={`共 ${stats.recordings.total} 条记录`} icon={<Broadcast size={18} />} /></Link>
+              <Link to="/tasks"><StatCard label="进行中任务" value={stats.tasks.running} sub={`今天新增 ${stats.tasks.today} 个`} icon={<DownloadSimple size={18} />} /></Link>
+            </div>
           )}
-        </Panel>
-        <Panel title="本机能力" extra={<Link to="/settings/system" className="text-xs text-accent">系统维护 →</Link>}>
-          {!health ? (
-            <p className="py-8 text-center text-[13px] text-ink-3">还没有读到健康状态</p>
-          ) : (
-            <ul className="space-y-2">
-              {healthRows(health).map((row) => (
-                <li key={row.label} className="flex items-start gap-2 rounded-lg bg-fill px-3 py-2">
-                  <span className={`status-dot mt-1 ${row.state === 'ready' ? '' : row.state === 'configured' ? 'is-mid' : 'is-off'}`} />
-                  <span className="min-w-0">
-                    <strong className="block text-[13px] text-ink-1">{row.label}</strong>
-                    <span className="text-[11px] text-ink-4">{row.detail}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+          {!stats && !loading && <p className="studio-empty">还没有读到库存数字。</p>}
+        </div>
+      )}
+      side={(
+        <div className="stage-stack">
+          <Panel title="本机能力" extra={<Link to="/settings/system" className="text-xs text-accent">系统维护</Link>}>
+            {!health ? (
+              <p className="py-6 text-center text-[13px] text-ink-3">还没有读到健康状态</p>
+            ) : (
+              <ul className="space-y-2">
+                {healthRows(health).map((row) => (
+                  <li key={row.label} className="flex items-start gap-2 rounded-lg bg-fill px-3 py-2">
+                    <span className={`status-dot mt-1 ${row.state === 'ready' ? '' : row.state === 'configured' ? 'is-mid' : 'is-off'}`} />
+                    <span className="min-w-0">
+                      <strong className="block text-[13px] text-ink-1">{row.label}</strong>
+                      <span className="text-[11px] text-ink-4">{row.detail}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <div className="grid gap-2">
+            <Link to="/download" className="vh-card flex items-center gap-3 p-3 hover:border-accent"><DownloadSimple size={18} /><span className="text-sm text-ink-1">获取视频</span></Link>
+            <Link to="/record" className="vh-card flex items-center gap-3 p-3 hover:border-accent"><Broadcast size={18} /><span className="text-sm text-ink-1">直播录制</span></Link>
+            <Link to="/edit" className="vh-card flex items-center gap-3 p-3 hover:border-accent"><FilmSlate size={18} /><span className="text-sm text-ink-1">智能剪辑</span></Link>
+            <Link to="/export" className="vh-card flex items-center gap-3 p-3 hover:border-accent"><Package size={18} /><span className="text-sm text-ink-1">封面与导出</span></Link>
+          </div>
+          {recentTasks.length === 0 && (
+            <EmptyState icon={<DownloadSimple size={24} />} title="还没有任务" desc="下载或剪辑开始后，进度会出现在左侧。" action={<Link to="/download"><Button size="sm">去下载</Button></Link>} />
           )}
-        </Panel>
-      </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Link to="/download" className="vh-card flex items-center gap-3 p-4 hover:border-accent"><DownloadSimple size={18} /><span className="text-sm text-ink-1">获取视频</span></Link>
-        <Link to="/record" className="vh-card flex items-center gap-3 p-4 hover:border-accent"><Broadcast size={18} /><span className="text-sm text-ink-1">直播录制</span></Link>
-        <Link to="/edit" className="vh-card flex items-center gap-3 p-4 hover:border-accent"><FilmSlate size={18} /><span className="text-sm text-ink-1">智能剪辑</span></Link>
-        <Link to="/export" className="vh-card flex items-center gap-3 p-4 hover:border-accent"><Package size={18} /><span className="text-sm text-ink-1">封面与导出</span></Link>
-      </div>
-    </div>
+        </div>
+      )}
+    />
   )
 }

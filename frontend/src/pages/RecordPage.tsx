@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Broadcast, Play, StopCircle, Trash } from '@phosphor-icons/react'
+import { Broadcast, StopCircle, Trash } from '@phosphor-icons/react'
 import {
   createRecording,
   deleteRecording,
@@ -21,7 +21,8 @@ import {
   type Problem,
   type Recording,
 } from '../api'
-import { Button, EmptyState, Input, Modal, PageHeader, Panel, ProblemAlert, Select, Switch, confirmDialog, toast } from '../ui'
+import { Button, EmptyState, Input, Modal, ProblemAlert, Select, Switch, confirmDialog, toast } from '../ui'
+import { WorkbenchLayout } from '../components/WorkbenchLayout'
 import RequestState from '../ui/RequestState'
 import StatusBadge from '../components/StatusBadge'
 import AnalysisDocument from '../components/AnalysisDocument'
@@ -68,6 +69,7 @@ export default function RecordPage() {
   const [starting, setStarting] = useState(false)
   const [previewing, setPreviewing] = useState<Recording | null>(null)
   const [reading, setReading] = useState<Recording | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -151,84 +153,88 @@ export default function RecordPage() {
     }
   }
 
+  const selected = records.find((record) => record.id === selectedId) || records.find((record) => record.status === 'recording') || records[0] || null
+  const watchUrl = selected?.status === 'recording'
+    ? `/api/recordings/${selected.id}/preview`
+    : selected?.video_id
+      ? `/api/videos/${selected.video_id}/file`
+      : ''
+
   return (
-    <section>
-      <PageHeader title="直播录制" desc="手动开始、手动停止。整场录成一条视频，停止后入库，并生成可阅读的内容分析文档。这里不会自动监控主播。" />
-      <Panel>
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_140px_140px_auto]">
+    <>
+    <WorkbenchLayout
+      title="直播录制"
+      subtitle="手动开始、手动停止。整场录成一条视频，停止后入库，并生成可阅读的内容分析文档。这里不会自动监控主播。"
+      extra={<Button variant="ghost" loading={loading} onClick={() => void load()}>刷新</Button>}
+      listLabel="录制记录"
+      listCount={records.length}
+      banner={<RequestState error={loadError} hasData={hasData} loading={loading} onRetry={load} />}
+      list={records.length === 0 ? (
+        <p className="studio-empty">还没有录制。在右侧填写地址后手动开始。</p>
+      ) : (
+        <div role="listbox" aria-label="录制记录">
+          {records.map((record) => (
+            <button key={record.id} type="button" className={`stage-clip ${record.id === selected?.id ? 'is-on' : ''}`} onClick={() => setSelectedId(record.id)}>
+              <span className="stage-clip-text">
+                <strong>{record.title || '未命名录制'}</strong>
+                <em>{record.status === 'recording' ? `已录 ${formatElapsed(record.elapsed)}` : formatDuration(record.duration)}</em>
+              </span>
+              <StatusBadge status={record.status} />
+            </button>
+          ))}
+        </div>
+      )}
+      canvas={watchUrl ? (
+        <video key={watchUrl} src={watchUrl} controls playsInline className="mx-auto max-h-full w-full rounded-xl bg-black object-contain" />
+      ) : (
+        <EmptyState icon={<Broadcast size={26} />} title={records.length === 0 ? '还没有录制' : '这条还不能预览'} desc="填写直播地址后手动开始。正在录的和已经入库的，会在中间播放。这里不会自动监控主播。" />
+      )}
+      side={(
+        <div className="stage-stack">
           <Input value={url} onChange={setUrl} placeholder="直播间 / m3u8 / flv 链接" />
           <Input value={title} onChange={setTitle} placeholder="录制标题（可选）" />
           <Select value={quality} onChange={setQuality} options={QUALITY_OPTIONS} />
           <Select value={String(fps)} onChange={(value) => setFps(Number(value))} options={FPS_OPTIONS.map((item) => ({ value: String(item.value), label: item.label }))} />
           <Button variant="primary" icon={<Broadcast size={15} />} loading={starting} onClick={() => void start()}>开始录制</Button>
-        </div>
-        <div className="mt-4 flex items-start gap-3">
-          <Switch checked={chenzeStyle} onChange={setChenzeStyle} label="使用陈泽剪辑方式" />
-          <button type="button" className="bg-transparent p-0 text-left" onClick={() => setChenzeStyle((checked) => !checked)}>
-            <p className="text-[13px] text-ink-1">使用陈泽剪辑方式</p>
-            <p className="mt-1 text-[12px] text-ink-4">可选，默认关闭。只记在这条录制上，供内容分析文档和之后剪辑预选。不改变直播捕获。账号要对上已核的「陈泽-」、抖音号 9896719.（含尾点）和本人主页，否则不会当成陈泽本人。</p>
-          </button>
-        </div>
-        {chenzeStyle && (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            <Input value={chenzeName} onChange={setChenzeName} placeholder="展示名，例如 陈泽-" />
-            <Input value={chenzeId} onChange={setChenzeId} placeholder="抖音号，必须带尾点 9896719." />
-            <Input value={chenzeHome} onChange={setChenzeHome} placeholder="已核本人主页链接" />
-            <Select
-              value={chenzeColumn}
-              onChange={(value) => setChenzeColumn(value as '' | '综艺' | '评审' | '游戏' | '通用保真')}
-              options={CHENZE_COLUMNS.map((item) => ({ value: item.id, label: item.title }))}
-            />
+          <div className="flex items-start gap-3">
+            <Switch checked={chenzeStyle} onChange={setChenzeStyle} label="使用陈泽剪辑方式" />
+            <button type="button" className="bg-transparent p-0 text-left" onClick={() => setChenzeStyle((checked) => !checked)}>
+              <p className="text-[13px] text-ink-1">使用陈泽剪辑方式</p>
+              <p className="mt-1 text-[12px] text-ink-4">可选，默认关闭。只记在这条录制上，供内容分析文档和之后剪辑预选。不改变直播捕获。账号要对上已核的「陈泽-」、抖音号 9896719.（含尾点）和本人主页，否则不会当成陈泽本人。</p>
+            </button>
           </div>
-        )}
-        {problem && <ProblemAlert message={problem.message} action={problem.action} className="mt-3" />}
-      </Panel>
-      <Panel className="mt-5" title="录制记录" extra={<Button size="sm" variant="ghost" loading={loading} onClick={() => void load()}>刷新</Button>}>
-        <RequestState error={loadError} hasData={hasData} loading={loading} onRetry={load} className="mb-3" />
-        {loading && !hasData ? (
-          <div className="space-y-3">{[0, 1].map((item) => <div key={item} className="skeleton h-16 rounded-xl" />)}</div>
-        ) : !hasData ? null : records.length === 0 ? (
-          <EmptyState icon={<Broadcast size={26} />} title="还没有录制" desc="填写直播地址后手动开始。这里不会自动监控主播。" />
-        ) : (
-          <div className="space-y-3">
-            {records.map((record) => (
-              <div key={record.id} className="rounded-xl border border-line-soft bg-fill p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={record.status} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] text-ink-1">{record.title || '未命名录制'}</p>
-                    <p className="mt-1 text-[11px] text-ink-4">
-                      {platformLabel(record.platform)} · {qualityLabel(record.quality)} · {fpsLabel(record.fps)} · {formatSize(record.size)} · {formatTime(record.created_at)}
-                      {record.status === 'recording' ? ` · 已录 ${formatElapsed(record.elapsed)}` : ` · ${formatDuration(record.duration)}`}
-                    </p>
-                    <p className="mt-1 text-[11px] text-ink-3">{ingestText(record)}</p>
-                  </div>
-                  {record.status === 'recording' && <Button size="sm" variant="ghost" onClick={() => setPreviewing(record)}>边录边看</Button>}
-                  {record.status === 'recording' && <Button size="sm" variant="danger" icon={<StopCircle size={14} />} onClick={() => void stop(record)}>停止</Button>}
-                  {record.video_id ? <Link to={`/videos?q=${encodeURIComponent(record.title)}`} className="text-[12px] text-accent">打开素材</Link> : null}
-                  {record.video_id ? <Link to="/edit" state={{ videoIds: [record.video_id] }} className="text-[12px] text-accent">去剪辑</Link> : null}
-                  {record.video_id && record.document_ready ? <Button size="sm" variant="ghost" onClick={() => setReading(record)}>阅读分析文档</Button> : null}
-                  <Button size="sm" variant="text" icon={<Trash size={13} />} onClick={() => void remove(record)}>删除记录</Button>
-                </div>
-                {record.video_id && (
-                  <div className="mt-3 flex flex-wrap gap-2 border-t border-line-soft pt-3">
-                    <a href={`/api/videos/${record.video_id}/file`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-surface px-2.5 py-1.5 text-[11px] text-accent">
-                      <Play size={11} />整场视频 · {formatDuration(record.duration)} · 质量 {Math.round(record.quality_score || record.segments?.[0]?.quality_score || 0)}
-                      {record.analysis_status === 'running' ? ' · 分析文档生成中' : ''}
-                    </a>
-                    {record.chenze_style ? <span className="inline-flex items-center rounded-lg bg-surface px-2.5 py-1.5 text-[11px] text-ink-3">已记下陈泽剪辑方式</span> : null}
-                  </div>
-                )}
-                {record.error && <ProblemAlert className="mt-2" message={record.error} action="检查地址是否仍在直播，或换一个画质档位再试。" />}
+          {chenzeStyle && (
+            <div className="grid gap-3">
+              <Input value={chenzeName} onChange={setChenzeName} placeholder="展示名，例如 陈泽-" />
+              <Input value={chenzeId} onChange={setChenzeId} placeholder="抖音号，必须带尾点 9896719." />
+              <Input value={chenzeHome} onChange={setChenzeHome} placeholder="已核本人主页链接" />
+              <Select value={chenzeColumn} onChange={(value) => setChenzeColumn(value as '' | '综艺' | '评审' | '游戏' | '通用保真')} options={CHENZE_COLUMNS.map((item) => ({ value: item.id, label: item.title }))} />
+            </div>
+          )}
+          {problem && <ProblemAlert message={problem.message} action={problem.action} />}
+          {selected && (
+            <div className="stage-stack">
+              <p className="studio-fine">{platformLabel(selected.platform)} · {qualityLabel(selected.quality)} · {fpsLabel(selected.fps)} · {formatSize(selected.size)} · {formatTime(selected.created_at)}</p>
+              <p className="studio-fine">{ingestText(selected)}</p>
+              <div className="studio-action-row">
+                {selected.status === 'recording' && <Button size="sm" variant="ghost" onClick={() => setPreviewing(selected)}>边录边看</Button>}
+                {selected.status === 'recording' && <Button size="sm" variant="danger" icon={<StopCircle size={14} />} onClick={() => void stop(selected)}>停止</Button>}
+                {selected.video_id ? <Link to={`/videos?q=${encodeURIComponent(selected.title)}`} className="text-[12px] text-accent">打开素材</Link> : null}
+                {selected.video_id ? <Link to="/edit" state={{ videoIds: [selected.video_id] }} className="text-[12px] text-accent">去剪辑</Link> : null}
+                {selected.video_id && selected.document_ready ? <Button size="sm" variant="ghost" onClick={() => setReading(selected)}>阅读分析文档</Button> : null}
+                <Button size="sm" variant="text" icon={<Trash size={13} />} onClick={() => void remove(selected)}>删除记录</Button>
               </div>
-            ))}
-          </div>
-        )}
-      </Panel>
-      <Modal open={!!previewing} onClose={() => setPreviewing(null)} title={previewing?.title || '边录边看'} width={900}>
-        {previewing && <video src={`/api/recordings/${previewing.id}/preview`} controls autoPlay className="max-h-[70vh] w-full rounded-lg bg-black" />}
-      </Modal>
-      <AnalysisDocument videoId={reading?.video_id ?? null} title={reading?.title} onClose={() => setReading(null)} />
-    </section>
+              {selected.chenze_style ? <p className="studio-fine">已记下陈泽剪辑方式</p> : null}
+              {selected.error && <ProblemAlert message={selected.error} action="检查地址是否仍在直播，或换一个画质档位再试。" />}
+            </div>
+          )}
+        </div>
+      )}
+    />
+    <Modal open={!!previewing} onClose={() => setPreviewing(null)} title={previewing?.title || '边录边看'} width={900}>
+      {previewing && <video src={`/api/recordings/${previewing.id}/preview`} controls autoPlay className="max-h-[70vh] w-full rounded-lg bg-black" />}
+    </Modal>
+    <AnalysisDocument videoId={reading?.video_id ?? null} title={reading?.title} onClose={() => setReading(null)} />
+    </>
   )
 }

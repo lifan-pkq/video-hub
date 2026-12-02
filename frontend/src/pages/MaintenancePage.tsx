@@ -25,7 +25,6 @@ import {
   Alert,
   Button,
   Input,
-  PageHeader,
   Panel,
   Progress,
   Select,
@@ -33,6 +32,7 @@ import {
   confirmDialog,
   toast,
 } from '../ui'
+import { WorkbenchLayout } from '../components/WorkbenchLayout'
 
 const INTERVALS = [
   { value: '6', label: '每 6 小时' },
@@ -160,15 +160,30 @@ export default function MaintenancePage() {
   const storage = status?.storage
   const totalMedia = (storage?.videos.files_size ?? 0) + (storage?.videos.covers_size ?? 0)
 
-  return (
-    <div>
-      <PageHeader
-        title="系统维护"
-        desc="查看存储占用，清理日志和临时文件，或设置定时自动清理。"
-        extra={<Button variant="ghost" icon={<ArrowClockwise size={15} />} loading={loading} onClick={() => void load()}>刷新</Button>}
-      />
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
 
-      {!status && loading ? (
+  return (
+    <WorkbenchLayout
+      title="系统维护"
+      subtitle="查看存储占用，清理日志和临时文件，或设置定时自动清理。"
+      extra={<Button variant="ghost" icon={<ArrowClockwise size={15} />} loading={loading} onClick={() => void load()}>刷新</Button>}
+      listLabel="分组"
+      list={(
+        <div className="stage-stack">
+          {[
+            ['maint-status', '运行状态'],
+            ['maint-storage', '存储占用'],
+            ['maint-clean', '一键清理'],
+            ['maint-schedule', '定时清理'],
+            ['maint-last', '上次结果'],
+          ].map(([id, label]) => (
+            <button key={id} type="button" className="stage-clip" onClick={() => jump(id)}>
+              <span className="stage-clip-text"><strong>{label}</strong></span>
+            </button>
+          ))}
+        </div>
+      )}
+      canvas={!status && loading ? (
         <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2, 3].map((item) => <div key={item} className="vh-card h-32 p-5 skeleton" />)}
         </div>
@@ -176,7 +191,7 @@ export default function MaintenancePage() {
         <Alert type="error">无法读取维护状态，请稍后重试。</Alert>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="运行状态" extra={<Database size={18} className="text-ink-3" />} className="lg:col-span-2">
+          <Panel id="maint-status" title="运行状态" extra={<Database size={18} className="text-ink-3" />} className="lg:col-span-2">
             <div className="grid gap-3 md:grid-cols-3">
               <div className="rounded-xl bg-fill px-3 py-3 text-[12px] text-ink-3">
                 <div className="text-ink-4">内存</div>
@@ -216,7 +231,7 @@ export default function MaintenancePage() {
             <p className="mt-3 text-[11px] leading-5 text-ink-4">转写在后端进程里按需进行，没有单独的 ASR 或解说引擎。这里不显示密钥、进程号和内网地址。</p>
           </Panel>
 
-          <Panel title="存储占用" extra={<HardDrives size={18} className="text-ink-3" />}>
+          <Panel id="maint-storage" title="存储占用" extra={<HardDrives size={18} className="text-ink-3" />}>
             <div className="space-y-4">
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-[12px]">
@@ -251,7 +266,7 @@ export default function MaintenancePage() {
             </div>
           </Panel>
 
-          <Panel title="一键清理" extra={<Broom size={18} className="text-ink-3" />}>
+          <Panel id="maint-clean" title="一键清理" extra={<Broom size={18} className="text-ink-3" />}>
             <div className="space-y-3">
               <div className="rounded-xl border border-line-soft bg-fill p-3">
                 <div className="flex items-start justify-between gap-3">
@@ -274,7 +289,7 @@ export default function MaintenancePage() {
             </div>
           </Panel>
 
-          <Panel title="定时清理" extra={<ClockCounterClockwise size={18} className="text-ink-3" />} className="lg:col-span-2">
+          <Panel id="maint-schedule" title="定时清理" extra={<ClockCounterClockwise size={18} className="text-ink-3" />} className="lg:col-span-2">
             {settings && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-soft bg-fill px-3 py-2.5">
@@ -322,12 +337,20 @@ export default function MaintenancePage() {
           </Panel>
 
           {status.settings.last_result && (
-            <Panel title="上次清理结果" extra={<Database size={18} className="text-ink-3" />} className="lg:col-span-2">
+            <Panel id="maint-last" title="上次清理结果" extra={<Database size={18} className="text-ink-3" />} className="lg:col-span-2">
               <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-fill p-3 text-[11px] leading-5 text-ink-3">{safeResult(status.settings.last_result)}</pre>
             </Panel>
           )}
         </div>
       )}
-    </div>
+      side={(
+        <div className="stage-stack">
+          <p className="studio-fine">内存 {system?.memory.percent != null ? `${system.memory.percent}%` : '未知'} · 磁盘剩余 {system?.disk.free_gb != null ? `${system.disk.free_gb} GB` : '未知'}</p>
+          <p className="studio-fine">下次清理：{settings?.next_run_at || '未启用'}</p>
+          <p className="studio-fine">左侧分组会滚到中间对应的一块。清空视频仍在「一键清理」里，不会自动执行。</p>
+          <Button variant="ghost" icon={<ArrowClockwise size={15} />} loading={loading} onClick={() => void load()}>刷新状态</Button>
+        </div>
+      )}
+    />
   )
 }

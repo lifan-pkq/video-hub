@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, DownloadSimple, Scissors, Sparkle, Trash, ArrowCounterClockwise, ArrowClockwise } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, DownloadSimple, Scissors, Sparkle, Trash, ArrowCounterClockwise, ArrowClockwise } from '@phosphor-icons/react'
 import {
   ApiError,
   analyzeEdit,
@@ -41,7 +41,8 @@ import {
   type EditDoc,
 } from '../features/edit/model'
 import { useHistory } from '../features/edit/useHistory'
-import { Alert, Button, EmptyState, Input, PageHeader, Panel, Progress, Tag } from '../ui'
+import { Alert, Button, EmptyState, Input, Panel, Progress, Tag } from '../ui'
+import { WorkbenchLayout } from '../components/WorkbenchLayout'
 
 const DRAFT_KEY = 'video-hub:edit-doc:v2'
 const KIND_LABEL: Record<Suggestion['kind'], string> = {
@@ -512,15 +513,15 @@ export default function EditResultPage() {
   const kept = keptDuration(doc.clips, suggestions, doc.decisions)
 
   return (
-    <div>
-      <div className="mb-3">
-        <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => navigate('/edit')}>返回智能剪辑</Button>
-      </div>
-      <PageHeader
-        title="手动时间线"
-        desc="这是以前的单条时间线，用来打开旧的切点任务。抖音短视频请回到智能剪辑，一键出片。"
-        extra={<span className="tnum text-xs text-ink-3">原片 {formatTime(total)} · 成片 {formatTime(kept)} · {planSource}</span>}
-      />
+    <>
+    <WorkbenchLayout
+      title="手动时间线"
+      subtitle="这是以前的单条时间线，用来打开旧的切点任务。抖音短视频请回到智能剪辑，一键出片。"
+      back={[{ to: '/edit', label: '返回智能剪辑' }]}
+      extra={<span className="tnum text-xs text-ink-3">原片 {formatTime(total)} · 成片 {formatTime(kept)} · {planSource}</span>}
+      listLabel="素材库"
+      listCount={videos.length}
+      banner={<>
       {banner ? (
         <Alert type="error" className="mb-4">
           <span className="font-medium">{banner.message}</span>
@@ -538,8 +539,8 @@ export default function EditResultPage() {
           {job.logs.length > 0 ? <p className="mt-1 truncate text-[11px] text-ink-4">{job.logs[job.logs.length - 1]}</p> : null}
         </div>
       ) : null}
-      <div className="grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)_300px]">
-        <Panel title="素材库" pad="sm" className="min-h-64">
+      </>}
+      list={        <Panel title="素材库" pad="sm" className="min-h-64">
           {libraryError ? <Alert type="error" className="mb-3">{libraryError}</Alert> : null}
           {videos.length === 0 ? (
             <EmptyState title="库是空的" desc="先去素材库上传或下载一条原片，再加到时间线。" />
@@ -558,9 +559,8 @@ export default function EditResultPage() {
               ))}
             </div>
           )}
-        </Panel>
-
-        <div className="flex min-w-0 flex-col gap-3">
+        </Panel>}
+      canvas={        <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Input className="max-w-56" value={doc.title} onChange={(value) => replace({ ...doc, title: value.slice(0, 80) })} aria-label="成片标题" />
             <Button size="sm" variant="ghost" aria-label="撤销" disabled={!canUndo} icon={<ArrowCounterClockwise size={15} />} onClick={undo} />
@@ -597,9 +597,8 @@ export default function EditResultPage() {
             onTrim={onTrim}
           />
           {resultUrl ? <a className="text-sm text-accent" href={resultUrl}>成片已可播放 / 下载</a> : null}
-        </div>
-
-        <Panel
+        </div>}
+      side={        <Panel
           title="切点"
           pad="sm"
           extra={<Button size="sm" variant="ghost" disabled={!suggestions.some((item) => item.recommended)} onClick={acceptRecommended}>接受建议删除</Button>}
@@ -715,9 +714,9 @@ export default function EditResultPage() {
               </li>
             ))}
           </ul>
-        </Panel>
-      </div>
-      <InsertPicker
+        </Panel>}
+    />
+          <InsertPicker
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         videos={videos}
@@ -725,6 +724,6 @@ export default function EditResultPage() {
         onPickImage={onPickImage}
         onPickVideo={onPickVideo}
       />
-    </div>
+    </>
   )
 }

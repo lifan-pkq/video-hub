@@ -14,8 +14,8 @@ import {
   type Video,
 } from '../api'
 import AnalysisDocument from '../components/AnalysisDocument'
-import VideoCard from '../components/VideoCard'
 import RequestState from '../ui/RequestState'
+import { SourcePlayer, WorkbenchLayout } from '../components/WorkbenchLayout'
 import {
   Button,
   Checkbox,
@@ -23,8 +23,6 @@ import {
   EmptyState,
   Input,
   Modal,
-  PageHeader,
-  Panel,
   Select,
   confirmDialog,
   toast,
@@ -39,9 +37,6 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'longest', label: '最长时长' },
 ]
 
-/** 海报墙网格 */
-const GRID_CLASS = 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'
-
 /** 截取快捷区间（秒） */
 const TRIM_PRESETS = [15, 30, 60]
 
@@ -53,7 +48,7 @@ export default function VideosPage() {
   const [hasData, setHasData] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  const [playing, setPlaying] = useState<Video | null>(null)
+  const [activeId, setActiveId] = useState<number | null>(null)
 
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
@@ -308,205 +303,145 @@ export default function VideosPage() {
     setSelectedIds(allChecked ? new Set() : new Set(filtered.map((v) => v.id)))
   }
 
-  // ================= 渲染 =================
+  const active = filtered.find((video) => video.id === activeId) || filtered[0] || null
 
   return (
-    <div>
-      <PageHeader
-        title="视频库"
-        desc={`共 ${videos.length} 个视频 · 总大小 ${formatSize(totalSize)}`}
-        extra={
-          <>
-            <Link to="/library/import"><Button variant="ghost">导入向导</Button></Link>
-            <Button
-              variant="primary"
-              icon={<Plus size={15} weight="bold" />}
-              loading={uploading}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              上传视频
-            </Button>
-          </>
-        }
-      />
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="video/*"
-        className="hidden"
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          const f = e.target.files?.[0]
-          if (f) handleUpload(f)
-          e.target.value = ''
-        }}
-      />
-
-      {/* 上传区（常驻紧凑） */}
-      <div className="mb-6 [&_[role=button]]:py-6">
-        <Dropzone
-          accept="video/*"
-          uploading={uploading}
-          progress={uploadProgress}
-          tip="支持本地高清原片，上传后自动生成素材卡"
-          onFile={handleUpload}
-        />
-      </div>
-
-      {/* 工具栏 */}
-      {selecting ? (
-        <div className="vh-filter-bar mb-4 flex flex-wrap items-center gap-3">
-          <span className="text-sm text-ink-2">
-            已选 <span className="tnum">{selectedIds.size}</span> 项
-          </span>
-          <Checkbox
-            checked={allChecked}
-            indeterminate={!allChecked && someChecked}
-            onChange={toggleSelectAll}
-            label="全选"
+    <>
+    <WorkbenchLayout
+      title="视频素材库"
+      subtitle={`共 ${videos.length} 个视频 · 总大小 ${formatSize(totalSize)}`}
+      listLabel="视频"
+      listCount={filtered.length}
+      player={Boolean(active?.file_url)}
+      extra={
+        <>
+          <Link to="/library/import"><Button variant="ghost">导入向导</Button></Link>
+          <Button variant="primary" icon={<Plus size={15} weight="bold" />} loading={uploading} onClick={() => fileInputRef.current?.click()}>上传视频</Button>
+        </>
+      }
+      banner={<RequestState error={loadError} hasData={hasData} loading={loading} onRetry={load} />}
+      list={(
+        <div className="stage-stack">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            onChange={(e: ChangeEvent<HTMLInputElement>) => {
+              const f = e.target.files?.[0]
+              if (f) handleUpload(f)
+              e.target.value = ''
+            }}
           />
-          <Button variant="danger" size="sm" disabled={selectedIds.size === 0} onClick={handleBatchDelete}>
-            批量删除
-          </Button>
-          <Button
-            size="sm"
-            icon={<FilmSlate size={15} />}
-            disabled={selectedIds.size < 2}
-            onClick={() =>
-              navigate('/edit/new', { state: { videoIds: filtered.filter((v) => selectedIds.has(v.id)).map((v) => v.id) } })
-            }
-          >
-            拼接所选
-          </Button>
-          <Button size="sm" onClick={exitSelecting}>
-            退出
-          </Button>
-        </div>
-      ) : (
-        <div className="vh-filter-bar mb-4 flex flex-wrap items-center gap-3">
-          <Input
-            allowClear
-            prefix={<MagnifyingGlass size={15} />}
-            placeholder="搜索标题…"
-            value={search}
-            onChange={setSearch}
-            className="w-[220px]"
-          />
-          <Select value={sourceFilter} onChange={setSourceFilter} width={120} options={sourceOptions} />
-          <Select
-            value={sortBy}
-            onChange={(v: string) => setSortBy(v as SortKey)}
-            width={120}
-            options={SORT_OPTIONS}
-          />
-          <span className="text-xs text-ink-4">共 {filtered.length} / {videos.length} 条</span>
-          <Button className="ml-auto" icon={<Checks size={15} />} onClick={() => setSelecting(true)}>
-            多选
-          </Button>
+          {selecting ? (
+            <div className="stage-stack">
+              <span className="text-sm text-ink-2">已选 <span className="tnum">{selectedIds.size}</span> 项</span>
+              <Checkbox checked={allChecked} indeterminate={!allChecked && someChecked} onChange={toggleSelectAll} label="全选当前列表" />
+            </div>
+          ) : (
+            <div className="stage-stack">
+              <Input allowClear prefix={<MagnifyingGlass size={15} />} placeholder="搜索标题…" value={search} onChange={setSearch} />
+              <Select value={sourceFilter} onChange={setSourceFilter} options={sourceOptions} />
+              <Select value={sortBy} onChange={(v: string) => setSortBy(v as SortKey)} options={SORT_OPTIONS} />
+              <span className="text-xs text-ink-4">共 {filtered.length} / {videos.length} 条</span>
+            </div>
+          )}
+          {loading && !hasData ? (
+            <p className="studio-empty">正在读取素材库</p>
+          ) : !hasData ? null : filtered.length === 0 ? (
+            <p className="studio-empty">{videos.length === 0 ? '还没有视频' : '没有匹配的视频'}</p>
+          ) : (
+            <div role="listbox" aria-label="视频">
+              {filtered.map((video) => {
+                const on = video.id === active?.id
+                return (
+                  <button
+                    key={video.id}
+                    type="button"
+                    role="option"
+                    aria-selected={on}
+                    className={`stage-clip ${on ? 'is-on' : ''}`}
+                    onClick={() => {
+                      setActiveId(video.id)
+                      if (selecting) toggleSelect(video)
+                    }}
+                  >
+                    {selecting && <span className={`stage-thumb ${selectedIds.has(video.id) ? 'is-on' : ''}`} aria-hidden="true">{selectedIds.has(video.id) ? '✓' : ''}</span>}
+                    <span className="stage-thumb is-native">
+                      {video.cover_url ? <img src={video.cover_url} alt="" /> : <b>{video.title.slice(0, 1)}</b>}
+                    </span>
+                    <span className="stage-clip-text">
+                      <strong>{video.title}</strong>
+                      <em>{formatDuration(video.duration)} · {formatSize(video.size)}</em>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
-
-      {/* 内容 */}
-      <RequestState error={loadError} hasData={hasData} loading={loading} onRetry={load} className="mb-4" />
-      {loading && !hasData ? (
-        <div className={GRID_CLASS}>
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="skeleton aspect-[3/4] w-full rounded-2xl" />
-          ))}
-        </div>
-      ) : !hasData ? null : videos.length === 0 ? (
-        <Panel pad="none">
+      canvas={active?.file_url ? (
+        <SourcePlayer src={active.file_url} poster={active.cover_url} width={active.width} height={active.height} />
+      ) : (
+        <div className="stage-stack">
           <EmptyState
             icon={<VideoCamera size={26} />}
-            title="还没有视频"
+            title={videos.length === 0 ? '还没有视频' : '没有可播放的视频'}
             desc="用导入向导上传原片，或从链接下载。入库后可以剪辑和导出。"
             action={
               <>
-                <Link to="/library/import">
-                  <Button variant="primary" icon={<Plus size={15} />}>
-                    导入素材
-                  </Button>
-                </Link>
-                <Link to="/download">
-                  <Button icon={<DownloadSimple size={15} />}>
-                    去下载
-                  </Button>
-                </Link>
+                <Link to="/library/import"><Button variant="primary" icon={<Plus size={15} />}>导入素材</Button></Link>
+                <Link to="/download"><Button icon={<DownloadSimple size={15} />}>去下载</Button></Link>
               </>
             }
           />
-        </Panel>
-      ) : filtered.length === 0 ? (
-        <Panel pad="none">
-          <EmptyState title="没有匹配的视频" desc="换个关键词或筛选条件试试" />
-        </Panel>
-      ) : (
-        <div className={GRID_CLASS}>
-          {filtered.map((v, i) => (
-            <div key={v.id} className="enter-item" style={{ animationDelay: `${Math.min(i * 50, 400)}ms` }}>
-              <VideoCard
-                video={v}
-                selected={selectedIds.has(v.id)}
-                selecting={selecting}
-                onToggleSelect={toggleSelect}
-                onPlay={setPlaying}
-                onPublish={(video) => navigate('/export', { state: { videoId: video.id } })}
-                onTrim={openTrim}
-                onMotion={(video) => navigate(`/motion?video=${video.id}`)}
-                onAiEdit={handleAiEdit}
-                onRename={openRename}
-                onDownload={handleDownload}
-                onDelete={handleDelete}
-              />
-              {(v.quality_score != null || v.analysis?.summary || v.analysis_status === 'running' || v.analysis_status === 'success' || v.analysis_status === 'partial') && (
-                <div className="mt-2 rounded-lg border border-line-soft bg-fill px-2.5 py-2 text-[11px] text-ink-3">
-                  {v.quality_score != null && <span className="mr-2 text-accent">质量 {Math.round(v.quality_score)}</span>}
-                  {v.analysis_status === 'running' ? '正在生成内容分析文档…' : v.analysis?.summary}
-                  {(v.analysis_status === 'success' || v.analysis_status === 'partial') && (
-                    <button type="button" className="ml-2 text-accent" onClick={() => setReading(v)}>阅读分析文档</button>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
+          <Dropzone accept="video/*" uploading={uploading} progress={uploadProgress} tip="支持本地高清原片，上传后自动生成素材卡" onFile={handleUpload} />
         </div>
       )}
-
-      {/* 播放弹窗 */}
-      <Modal open={!!playing} onClose={() => setPlaying(null)} title={playing?.title} width={860}>
-        {playing && (
-          <>
-            <video
-              src={playing.file_url}
-              controls
-              autoPlay
-              className="w-full rounded bg-black"
-              style={{ maxHeight: '70vh' }}
-            />
-            <div className="mt-3 flex justify-end gap-2">
-              <Button
-                icon={<Gif size={15} />}
-                onClick={() => {
-                  const v = playing
-                  setPlaying(null)
-                  if (v) navigate(`/motion?video=${v.id}`)
-                }}
-              >
-                转成动图
-              </Button>
-              <Button
-                icon={<Scissors size={15} />}
-                onClick={() => {
-                  const v = playing
-                  setPlaying(null)
-                  if (v) openTrim(v)
-                }}
-              >
-                截取此片段
-              </Button>
+      side={active ? (
+        <div className="stage-stack">
+          <div className="studio-copy">
+            <h2>{active.title}</h2>
+            <p className="studio-fine">{platformLabel(active.source_platform)} · {formatDuration(active.duration)} · {formatSize(active.size)}</p>
+            {(active.quality_score != null || active.analysis?.summary || active.analysis_status === 'running' || active.analysis_status === 'success' || active.analysis_status === 'partial') && (
+              <p className="studio-fine">
+                {active.quality_score != null && <span className="mr-2 text-accent">质量 {Math.round(active.quality_score)}</span>}
+                {active.analysis_status === 'running' ? '正在生成内容分析文档…' : active.analysis?.summary}
+              </p>
+            )}
+            <div className="studio-actions">
+              <Button variant="primary" icon={<FilmSlate size={15} />} onClick={() => handleAiEdit(active)}>智能剪辑</Button>
+              <div className="studio-action-row">
+                <Button size="sm" icon={<Scissors size={15} />} onClick={() => openTrim(active)}>截取</Button>
+                <Button size="sm" icon={<Gif size={15} />} onClick={() => navigate(`/motion?video=${active.id}`)}>转动图</Button>
+                <Button size="sm" onClick={() => navigate('/export', { state: { videoId: active.id } })}>封面与导出</Button>
+              </div>
+              <div className="studio-action-row">
+                <Button size="sm" variant="ghost" onClick={() => openRename(active)}>重命名</Button>
+                <Button size="sm" variant="ghost" icon={<DownloadSimple size={15} />} onClick={() => handleDownload(active)}>下载</Button>
+                {(active.analysis_status === 'success' || active.analysis_status === 'partial') && (
+                  <Button size="sm" variant="ghost" onClick={() => setReading(active)}>阅读分析文档</Button>
+                )}
+              </div>
+              <Button size="sm" variant="danger" onClick={() => void handleDelete(active)}>删除</Button>
             </div>
-          </>
-        )}
-      </Modal>
+          </div>
+          <Dropzone accept="video/*" uploading={uploading} progress={uploadProgress} tip="拖到这里上传另一条原片" onFile={handleUpload} />
+          {selecting ? (
+            <div className="studio-action-row">
+              <Button variant="danger" size="sm" disabled={selectedIds.size === 0} onClick={handleBatchDelete}>批量删除</Button>
+              <Button size="sm" icon={<FilmSlate size={15} />} disabled={selectedIds.size < 2} onClick={() => navigate('/edit/new', { state: { videoIds: filtered.filter((v) => selectedIds.has(v.id)).map((v) => v.id) } })}>拼接所选</Button>
+              <Button size="sm" onClick={exitSelecting}>退出多选</Button>
+            </div>
+          ) : (
+            <Button icon={<Checks size={15} />} onClick={() => setSelecting(true)}>多选</Button>
+          )}
+        </div>
+      ) : (
+        <p className="studio-empty">选中一条视频后，剪辑、截取、导出和下载会出现在这里。也可以把原片拖到中间上传。</p>
+      )}
+    />
 
       {/* 截取弹窗 */}
       <Modal
@@ -608,6 +543,6 @@ export default function VideosPage() {
         />
       </Modal>
       <AnalysisDocument videoId={reading?.id ?? null} title={reading?.title} onClose={() => setReading(null)} />
-    </div>
+    </>
   )
 }

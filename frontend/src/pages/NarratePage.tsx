@@ -12,8 +12,9 @@ import {
   type NarrationBeat,
   type Video,
 } from '../api'
-import { Button, EmptyState, PageHeader, toast } from '../ui'
+import { Button, EmptyState, toast } from '../ui'
 import RequestState from '../ui/RequestState'
+import { SourcePlayer, WorkbenchLayout } from '../components/WorkbenchLayout'
 
 export default function NarratePage() {
   const [videos, setVideos] = useState<Video[]>([])
@@ -99,33 +100,65 @@ export default function NarratePage() {
     }
   }
 
+  const selected = videos.find((video) => video.id === videoId) || null
+
   return (
-    <div>
-      <PageHeader
-        title="给已有原片写解说"
-        desc="只使用素材库里的原声。先出短句文稿，审核后才渲染，不重新下载，也不走智能剪辑。"
-      />
-      <RequestState
-        error={loadError}
-        hasData={videos.length > 0}
-        loading={loading}
-        onRetry={load}
-        className="mb-4"
-      />
-      {!loading && videos.length === 0 && !loadError && (
-        <EmptyState title="素材库还是空的" desc="先把原片放进素材库，再回来写解说。" action={<Link to="/videos">去素材库</Link>} />
+    <WorkbenchLayout
+      title="口播解说"
+      subtitle="只使用素材库里的原声。先出短句文稿，审核后才渲染，不重新下载，也不走智能剪辑。"
+      listLabel="原片"
+      listCount={videos.length}
+      player={Boolean(selected?.file_url) && beats.length === 0}
+      banner={<RequestState error={loadError} hasData={videos.length > 0} loading={loading} onRetry={load} />}
+      list={videos.length === 0 ? (
+        <p className="studio-empty">素材库还是空的。</p>
+      ) : (
+        <div role="listbox" aria-label="原片">
+          {videos.map((video) => (
+            <button
+              key={video.id}
+              type="button"
+              role="option"
+              aria-selected={video.id === videoId}
+              className={`stage-clip ${video.id === videoId ? 'is-on' : ''}`}
+              onClick={() => setVideoId(video.id)}
+            >
+              <span className="stage-clip-text">
+                <strong>{video.title}</strong>
+                <em>{formatDuration(video.duration)}</em>
+              </span>
+            </button>
+          ))}
+        </div>
       )}
-      {videos.length > 0 && (
-        <section className="studio-board" aria-label="解说设置">
+      canvas={!loading && videos.length === 0 && !loadError ? (
+        <EmptyState title="素材库还是空的" desc="先把原片放进素材库，再回来写解说。" action={<Link to="/videos">去素材库</Link>} />
+      ) : beats.length > 0 ? (
+        <div className="stage-stack">
+          {beats.map((beat, index) => (
+            <label key={beat.id || index} className="studio-limit">
+              <span>{index + 1}</span>
+              <input
+                value={beat.text}
+                aria-label={`第${index + 1}句`}
+                onChange={(event) => {
+                  const text = event.target.value
+                  setReviewed(false)
+                  setBeats((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, text } : item))
+                }}
+              />
+            </label>
+          ))}
+          {note && <p className="text-sm text-ink-3">{note}</p>}
+        </div>
+      ) : selected?.file_url ? (
+        <SourcePlayer src={selected.file_url} poster={selected.cover_url} width={selected.width} height={selected.height} />
+      ) : (
+        <p className="studio-empty">选一条原片后，可以在这里看画面，文稿生成后会替换成可改的句子。</p>
+      )}
+      side={(
+        <div className="stage-stack">
           {asrNote && <p className="studio-fine">{asrNote.summary} {asrNote.next}</p>}
-          <label className="studio-limit">
-            <span>原片</span>
-            <select value={videoId ?? ''} onChange={(event) => setVideoId(Number(event.target.value))} aria-label="选择原片">
-              {videos.map((video) => (
-                <option key={video.id} value={video.id}>{video.title} · {formatDuration(video.duration)}</option>
-              ))}
-            </select>
-          </label>
           <label className="studio-limit">
             <span>目标时长（秒）</span>
             <input
@@ -136,35 +169,17 @@ export default function NarratePage() {
               onChange={(event) => setTarget(event.target.value.replace(/[^\d]/g, '').slice(0, 3))}
             />
           </label>
-          <Button variant="primary" loading={busy === 'draft'} onClick={() => void draft()}>生成文稿</Button>
-          {note && <p className="text-sm text-ink-3">{note}</p>}
+          <Button variant="primary" loading={busy === 'draft'} disabled={!videoId} onClick={() => void draft()}>生成文稿</Button>
           {beats.length > 0 && (
-            <div className="studio-chenze">
-              {beats.map((beat, index) => (
-                <label key={beat.id || index} className="studio-limit">
-                  <span>{index + 1}</span>
-                  <input
-                    value={beat.text}
-                    aria-label={`第${index + 1}句`}
-                    onChange={(event) => {
-                      const text = event.target.value
-                      setReviewed(false)
-                      setBeats((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, text } : item))
-                    }}
-                  />
-                </label>
-              ))}
-              <div className="flex gap-2">
-                <Button variant="secondary" loading={busy === 'review'} onClick={() => void approve()}>确认文稿</Button>
-                <Button variant="primary" loading={busy === 'render'} disabled={!reviewed} onClick={() => void render()}>渲染原声</Button>
-                {rendered && taskId && (
-                  <a className="text-sm text-accent" href={`/api/narrate/tasks/${taskId}/file`}>下载</a>
-                )}
-              </div>
+            <div className="studio-actions">
+              <Button variant="secondary" loading={busy === 'review'} onClick={() => void approve()}>确认文稿</Button>
+              <Button variant="primary" loading={busy === 'render'} disabled={!reviewed} onClick={() => void render()}>渲染原声</Button>
+              {rendered && taskId && <a className="text-sm text-accent" href={`/api/narrate/tasks/${taskId}/file`}>下载</a>}
             </div>
           )}
-        </section>
+          {note && beats.length === 0 && <p className="text-sm text-ink-3">{note}</p>}
+        </div>
       )}
-    </div>
+    />
   )
 }

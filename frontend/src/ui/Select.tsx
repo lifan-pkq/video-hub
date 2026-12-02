@@ -76,7 +76,7 @@ export default function Select({ value, onChange, options, placeholder = '请选
             setOpen(false)
           }
         }}
-        className={`flex h-9 w-full items-center justify-between gap-2 rounded-[10px] border px-3 text-[13px] transition-colors ${
+        className={`vh-control flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border px-3 text-[13px] transition-colors ${
           open ? 'border-accent bg-transparent' : 'border-line bg-fill hover:border-line'
         }`}
       >

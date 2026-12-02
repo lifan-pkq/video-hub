@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { DownloadSimple, MagnifyingGlass, VideoCamera, type Icon } from '@phosphor-icons/react'
 import { fetchVideos, platformLabel, type Video } from '../api'
 import { NAV_ITEMS } from '../nav'
+import { Modal } from '../ui'
 
 interface CmdItem {
   id: string
@@ -96,30 +97,23 @@ export default function CommandPalette({ open, onClose }: Props) {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-[14vh]" onClick={onClose}>
-      <div className="fade-in absolute inset-0" style={{ backgroundColor: 'var(--mask)' }} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="命令面板"
-        className="modal-in relative w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-card shadow-pop"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={onKeyDown}
-      >
-        <div className="flex items-center gap-2.5 border-b border-line-soft px-4">
-          <MagnifyingGlass size={16} className="shrink-0 text-ink-3" />
+    <Modal open={open} onClose={onClose} title="搜索与跳转" width={600} fitViewport>
+      <div onKeyDown={onKeyDown}>
+        <div className="flex items-center gap-2.5 rounded-xl border border-line bg-fill px-3 focus-within:border-accent">
+          <MagnifyingGlass size={17} className="shrink-0 text-ink-3" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索页面、视频，或输入操作…"
-            className="h-12 w-full bg-transparent text-sm text-ink-1 outline-none placeholder:text-ink-4"
+            placeholder="搜索页面或视频标题"
+            aria-label="搜索页面或视频标题"
+            className="h-11 w-full bg-transparent text-sm text-ink-1 outline-none placeholder:text-ink-4"
           />
-          <kbd className="shrink-0 rounded-md border border-line bg-fill px-1.5 py-0.5 text-[10px] text-ink-4">ESC</kbd>
+          <kbd className="shrink-0">ESC</kbd>
         </div>
-        <div ref={listRef} className="max-h-[46vh] overflow-y-auto p-2">
+        <div ref={listRef} className="mt-3 max-h-[46vh] overflow-y-auto">
           {items.length === 0 ? (
-            <div className="px-3 py-10 text-center text-[13px] text-ink-4">没有匹配的结果</div>
+            <div className="px-3 py-10 text-center text-[13px] text-ink-4">没有匹配的结果，换个关键词试试。</div>
           ) : (
             items.map((item, i) => {
               const ItemIcon = item.icon
@@ -132,7 +126,7 @@ export default function CommandPalette({ open, onClose }: Props) {
                   onClick={item.action}
                   className={`cmdk-item ${i === active ? 'active' : ''}`}
                 >
-                  <ItemIcon size={16} className="cmdk-icon shrink-0 text-ink-4" />
+                  <ItemIcon size={17} className="cmdk-icon shrink-0 text-ink-4" />
                   <span className="min-w-0 flex-1 truncate">{item.title}</span>
                   {item.subtitle && <span className="shrink-0 text-[11px] text-ink-4">{item.subtitle}</span>}
                 </button>
@@ -140,14 +134,14 @@ export default function CommandPalette({ open, onClose }: Props) {
             })
           )}
         </div>
-        <div className="flex items-center gap-4 border-t border-line-soft px-4 py-2 text-[11px] text-ink-4">
+        <div className="mt-3 flex items-center gap-4 border-t border-line-soft pt-3 text-[11px] text-ink-4">
           <span>↑↓ 移动</span>
           <span>↵ 打开</span>
-          <span className="ml-auto flex items-center gap-1">
-            <DownloadSimple size={11} /> 输入视频标题可直接跳到视频库
+          <span className="ml-auto hidden items-center gap-1 sm:flex">
+            <DownloadSimple size={11} /> 视频结果会跳到素材库
           </span>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

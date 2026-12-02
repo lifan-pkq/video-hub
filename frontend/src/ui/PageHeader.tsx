@@ -15,7 +15,7 @@ export default function PageHeader({ title, desc, extra }: Props) {
         <h1 className="page-title">{title}</h1>
         {desc && <p className="page-desc">{desc}</p>}
       </div>
-      {extra && <div className="flex items-center gap-2">{extra}</div>}
+      {extra && <div className="page-header-actions flex items-center gap-2">{extra}</div>}
     </div>
   )
 }

@@ -16,7 +16,7 @@ export default function Switch({ checked, onChange, disabled, label }: Props) {
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50 ${
+      className={`vh-switch relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50 ${
         checked ? 'bg-accent' : 'bg-fill-deep'
       }`}
     >

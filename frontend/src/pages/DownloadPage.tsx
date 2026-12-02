@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { DownloadSimple, Link as LinkIcon, Trash } from '@phosphor-icons/react'
+import { CaretDown, DownloadSimple, Link as LinkIcon, Trash } from '@phosphor-icons/react'
 import {
   addInspiration,
   createBatchDownload,
@@ -15,8 +15,7 @@ import {
   type Problem,
   type Task,
 } from '../api'
-import { Alert, Button, EmptyState, Input, ProblemAlert, Progress, TextArea, toast } from '../ui'
-import { WorkbenchLayout } from '../components/WorkbenchLayout'
+import { Alert, Button, EmptyState, Input, PageHeader, Panel, ProblemAlert, Progress, TextArea, toast } from '../ui'
 import StatusBadge from '../components/StatusBadge'
 
 export default function DownloadPage() {
@@ -31,6 +30,7 @@ export default function DownloadPage() {
   const [inspirationUrl, setInspirationUrl] = useState('')
   const [note, setNote] = useState('')
   const [notesOpen, setNotesOpen] = useState(false)
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
 
   const loadInspirations = useCallback(async () => {
     try {
@@ -47,13 +47,14 @@ export default function DownloadPage() {
     if (!focus) return
     void fetchTask(focus).then((task) => {
       setTasks((current) => current.some((item) => item.id === task.id) ? current : [task, ...current])
+      setActiveTaskId(task.id)
     }).catch((error) => setProblem(errorDetail(error)))
   }, [searchParams])
 
   useEffect(() => {
     if (!tasks.some((task) => task.status === 'pending' || task.status === 'running')) return
     const timer = window.setInterval(() => {
-      void Promise.all(tasks.map((task) => fetchTask(task.id).catch(() => task))).then((rows) => setTasks(rows))
+      void Promise.all(tasks.map((task) => fetchTask(task.id).catch(() => task))).then(setTasks)
     }, 2500)
     return () => window.clearInterval(timer)
   }, [tasks])
@@ -88,7 +89,8 @@ export default function DownloadPage() {
       const result = await createBatchDownload(links)
       const rows = await Promise.all(result.task_ids.map((id) => fetchTask(id)))
       setTasks(rows)
-      toast.success(`已提交 ${result.count} 个下载，进度在本页和任务中心同步`)
+      setActiveTaskId(rows[0]?.id ?? null)
+      toast.success(`已提交 ${result.count} 个下载`)
     } catch (error) {
       setProblem(errorDetail(error))
     } finally {
@@ -106,115 +108,106 @@ export default function DownloadPage() {
       setInspirationUrl('')
       setNote('')
       await loadInspirations()
-      toast.success('已保存笔记，没有下载作者视频')
+      toast.success('灵感笔记已保存')
     } catch (error) {
       toast.error('保存失败：' + errorMessage(error))
     }
   }
 
-  const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
   const activeTask = tasks.find((task) => task.id === activeTaskId) || tasks[0] || null
 
   return (
-    <WorkbenchLayout
-      title="下载视频和图文"
-      subtitle="粘贴视频或图文链接即可下载。抖音无需 Cookie；图文作品会把原图存进图片素材库，可以逐张查看和下载。"
-      extra={<Link to="/tasks"><Button variant="ghost">任务中心</Button></Link>}
-      listLabel="这次提交"
-      listCount={tasks.length}
-      list={tasks.length === 0 ? (
-        <p className="studio-empty">还没有下载任务。提交后可以离开页面。</p>
-      ) : (
-        <div role="listbox" aria-label="下载任务">
-          {tasks.map((task) => (
-            <button key={task.id} type="button" className={`stage-clip ${task.id === activeTask?.id ? 'is-on' : ''}`} onClick={() => setActiveTaskId(task.id)}>
-              <span className="stage-clip-text">
-                <strong>{task.title}</strong>
-                <em>{task.status}</em>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      canvas={(
-        <div className="stage-stack">
-          <TextArea value={text} onChange={setText} rows={6} placeholder="每行一个视频或图文链接" />
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" loading={parsing} onClick={() => void parse()}>解析链接</Button>
-            <Button variant="primary" icon={<DownloadSimple size={15} />} loading={downloading} onClick={() => void download()}>开始下载</Button>
-            <Link to="/library/import"><Button variant="ghost">改用导入向导</Button></Link>
+    <div>
+      <PageHeader
+        title="下载视频和图文"
+        desc="每行粘贴一条分享链接。视频进入视频素材库，图文原图进入图片素材库。"
+        extra={<Link to="/tasks"><Button variant="ghost">任务中心</Button></Link>}
+      />
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
+        <Panel title="下载链接" className="min-w-0">
+          <label className="block">
+            <span className="mb-2 block text-xs font-medium text-ink-3">视频或图文链接</span>
+            <TextArea value={text} onChange={(value) => { setText(value); setParsed(null) }} rows={8} placeholder={'https://…\nhttps://…'} />
+          </label>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" loading={parsing} onClick={() => void parse()}>解析第一条</Button>
+              <Link to="/library/import"><Button variant="text">改用本地导入</Button></Link>
+            </div>
+            <Button variant="primary" icon={<DownloadSimple size={16} />} loading={downloading} onClick={() => void download()}>开始下载</Button>
           </div>
-          {problem && <ProblemAlert message={problem.message} action={problem.action} />}
+          {problem && <ProblemAlert className="mt-4" message={problem.message} action={problem.action} />}
           {parsed && (
-            <div className="rounded-xl border border-line-soft bg-fill p-3 text-[12px] text-ink-3">
-              <p className="text-ink-1">{parsed.title}</p>
-              <p className="mt-1">{parsed.author || '未知作者'} · {parsed.platform}</p>
+            <div className="mt-4 rounded-xl border border-line-soft bg-fill p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><strong className="block text-[13px] font-medium text-ink-1">{parsed.title}</strong><p className="mt-1 text-xs text-ink-4">{parsed.author || '未知作者'} · {parsed.platform}</p></div>
+                <span className="rounded-md bg-accent-soft px-2 py-1 text-[11px] text-accent">解析成功</span>
+              </div>
               {parsed.media_kind === 'images' ? (
-                <p className="mt-1">图集原图 {parsed.image_count ?? 0} 张。下载后保存在图片素材库，可以逐张查看和下载。</p>
+                <p className="mt-3 text-xs leading-5 text-ink-3">图集原图 {parsed.image_count ?? 0} 张，下载后可逐张查看。</p>
               ) : parsed.available_best ? (
-                <p className="mt-1">可用最高：{parsed.available_best.width ?? '?'}×{parsed.available_best.height ?? '?'} · {parsed.available_best.format_note || parsed.available_best.vcodec || '格式未知'}</p>
+                <p className="mt-3 text-xs text-ink-3">可用最高：{parsed.available_best.width ?? '?'}×{parsed.available_best.height ?? '?'} · {parsed.available_best.format_note || parsed.available_best.vcodec || '格式未知'}</p>
               ) : null}
             </div>
           )}
-          {activeTask && (
-            <div className="rounded-xl border border-line-soft bg-fill p-3">
-              <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-[13px] text-ink-1">{activeTask.title}</span>
+        </Panel>
+
+        <Panel title="下载进度" extra={<Link to="/tasks" className="text-xs text-ink-4 hover:text-accent">全部任务</Link>} className="min-w-0">
+          {tasks.length > 1 && (
+            <div className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="这次提交的任务">
+              {tasks.map((task) => <button key={task.id} type="button" onClick={() => setActiveTaskId(task.id)} className={`max-w-40 flex-none truncate rounded-lg border px-3 py-2 text-xs ${task.id === activeTask?.id ? 'border-accent bg-accent-soft text-accent' : 'border-line-soft text-ink-3'}`}>{task.title}</button>)}
+            </div>
+          )}
+          {activeTask ? (
+            <div>
+              <div className="flex items-start gap-3">
+                <strong className="min-w-0 flex-1 break-words text-[13px] font-medium text-ink-1">{activeTask.title}</strong>
                 <StatusBadge status={activeTask.status} />
               </div>
-              <Progress percent={(activeTask.progress || 0) / 100} className="mt-2" status={activeTask.status === 'failed' ? 'error' : 'normal'} />
+              <div className="mt-4 flex items-center gap-3"><Progress percent={(activeTask.progress || 0) / 100} className="flex-1" status={activeTask.status === 'failed' ? 'error' : 'normal'} /><span className="tnum text-xs text-ink-3">{Math.round(activeTask.progress)}%</span></div>
               {activeTask.status === 'failed' && activeTask.error?.message ? (
-                <ProblemAlert className="mt-2" message={activeTask.error.message} action={activeTask.error.action} />
-              ) : (
-                <p className="mt-1 truncate text-[11px] text-ink-4">{activeTask.logs?.[activeTask.logs.length - 1] || '等待开始'}</p>
-              )}
-              {activeTask.result?.video && (
-                <Link to={`/videos?q=${encodeURIComponent(activeTask.result.video.title)}`} className="mt-2 inline-block text-[12px] text-accent">已入库，去素材库查看</Link>
-              )}
+                <ProblemAlert className="mt-3" message={activeTask.error.message} action={activeTask.error.action} />
+              ) : <p className="mt-3 text-xs leading-5 text-ink-4">{activeTask.logs?.[activeTask.logs.length - 1] || '等待开始。可以离开本页，任务会继续运行。'}</p>}
+              {activeTask.result?.video && <Link to={`/videos?q=${encodeURIComponent(activeTask.result.video.title)}`} className="mt-4 inline-block text-xs text-accent">已入库，查看视频 →</Link>}
               {activeTask.result?.media_kind === 'images' && activeTask.result.gallery && (
-                <div className="mt-2">
-                  <p className="text-[12px] leading-5 text-ink-2">已保存 {activeTask.result.gallery.count} 张原图。这些是图片文件，不是替代用的幻灯片视频。</p>
-                  <Link to={`/images?q=${encodeURIComponent(activeTask.result.gallery.query)}`} className="mt-1 inline-block text-[12px] text-accent">在图片素材库查看这组图集</Link>
-                  <div className="mt-2 grid grid-cols-4 gap-2">
-                    {(activeTask.result.images || []).map((image) => (
-                      <a key={image.id} href={image.download_url} download className="block overflow-hidden rounded-lg border border-line-soft" title={`下载 ${image.title}`}>
-                        <img src={image.url} alt={image.title} className="aspect-square w-full object-cover" />
-                      </a>
-                    ))}
-                  </div>
+                <div className="mt-4 border-t border-line-soft pt-4">
+                  <p className="text-xs leading-5 text-ink-2">已保存 {activeTask.result.gallery.count} 张原图。</p>
+                  <Link to={`/images?q=${encodeURIComponent(activeTask.result.gallery.query)}`} className="mt-1 inline-block text-xs text-accent">查看这组图集 →</Link>
+                  <div className="mt-3 grid grid-cols-4 gap-2">{(activeTask.result.images || []).map((image) => <a key={image.id} href={image.download_url} download className="block overflow-hidden rounded-lg border border-line-soft" title={`下载 ${image.title}`}><img src={image.url} alt={image.title} className="aspect-square w-full object-cover" /></a>)}</div>
                 </div>
               )}
             </div>
-          )}
-        </div>
-      )}
-      side={(
-        <div className="stage-stack">
-          <div className="flex items-center justify-between gap-2">
-            <strong className="text-sm text-ink-1">灵感笔记</strong>
-            <Button size="sm" variant="ghost" onClick={() => setNotesOpen((open) => !open)}>{notesOpen || inspirations.length === 0 ? '收起表单' : '记一条'}</Button>
-          </div>
-          <Alert type="info">只保存链接和你的笔记，不会抓取作者视频，也不会进剪辑。</Alert>
-          {(notesOpen || inspirations.length === 0) && (
-            <div className="space-y-3">
-              <Input value={inspirationUrl} onChange={setInspirationUrl} placeholder="https://…" />
-              <TextArea value={note} onChange={setNote} rows={3} placeholder="这个开头或转场为什么值得记？" />
-              <Button icon={<LinkIcon size={14} />} onClick={() => void saveInspiration()}>保存笔记</Button>
-            </div>
-          )}
-          {inspirations.length === 0 ? (
-            <EmptyState title="还没有笔记" desc="看到值得参考的成片时，把链接记在这里即可。" />
-          ) : inspirations.map((item) => (
-            <div key={item.id} className="rounded-xl border border-line-soft bg-fill p-3">
-              <div className="flex items-start gap-2">
-                <a href={item.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-[12px] text-accent">{item.url}</a>
-                <Button size="sm" variant="text" icon={<Trash size={12} />} onClick={() => void deleteInspiration(item.id).then(loadInspirations).catch((error) => toast.error(errorMessage(error)))}>删除</Button>
+          ) : <EmptyState title="还没有下载任务" desc="提交链接后，这里会显示进度和结果。" />}
+        </Panel>
+      </div>
+
+      <section className="vh-card mt-5">
+        <button type="button" className="flex w-full items-center gap-3 px-5 py-4 text-left" onClick={() => setNotesOpen((open) => !open)} aria-expanded={notesOpen}>
+          <span className="min-w-0 flex-1"><strong className="block text-sm font-medium text-ink-1">灵感笔记 <span className="ml-1 text-xs font-normal text-ink-4">{inspirations.length}</span></strong><span className="mt-1 block text-xs text-ink-4">只保存链接和笔记，不下载作者视频。</span></span>
+          <CaretDown size={16} className={`text-ink-4 transition-transform ${notesOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {notesOpen && (
+          <div className="grid items-start gap-5 border-t border-line-soft p-5 lg:grid-cols-[minmax(260px,0.7fr)_minmax(0,1.3fr)]">
+            <div>
+              <Alert type="info">记录值得参考的开头、转场或表达方式，不会进入剪辑。</Alert>
+              <div className="mt-3 space-y-3">
+                <Input value={inspirationUrl} onChange={setInspirationUrl} placeholder="https://…" aria-label="灵感链接" />
+                <TextArea value={note} onChange={setNote} rows={3} placeholder="这个开头或转场为什么值得记？" aria-label="灵感笔记" />
+                <Button icon={<LinkIcon size={14} />} onClick={() => void saveInspiration()}>保存笔记</Button>
               </div>
-              {item.note && <p className="mt-2 text-[11px] leading-5 text-ink-3">{item.note}</p>}
             </div>
-          ))}
-        </div>
-      )}
-    />
+            <div className="space-y-2">
+              {inspirations.length === 0 ? <p className="py-6 text-center text-xs text-ink-4">还没有笔记。</p> : inspirations.map((item) => (
+                <div key={item.id} className="rounded-xl border border-line-soft bg-fill p-3">
+                  <div className="flex items-start gap-2"><a href={item.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-xs text-accent">{item.url}</a><Button size="sm" variant="text" icon={<Trash size={12} />} onClick={() => void deleteInspiration(item.id).then(loadInspirations).catch((error) => toast.error(errorMessage(error)))}>删除</Button></div>
+                  {item.note && <p className="mt-2 text-xs leading-5 text-ink-3">{item.note}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
   )
 }

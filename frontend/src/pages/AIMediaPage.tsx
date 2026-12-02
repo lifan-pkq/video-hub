@@ -21,8 +21,7 @@ import {
   type Task,
   type Video,
 } from '../api'
-import { Alert, Button, Panel, ProblemAlert, Progress, Select, Switch, TextArea, toast } from '../ui'
-import { WorkbenchLayout } from '../components/WorkbenchLayout'
+import { Alert, Button, PageHeader, Panel, ProblemAlert, Progress, Select, Switch, TextArea, toast } from '../ui'
 import ImageLibraryPicker from '../features/ai/ImageLibraryPicker'
 import { fetchProfiles, type CreativeProfile } from '../creative'
 
@@ -311,28 +310,13 @@ export default function AIMediaPage() {
 
   return (
     <>
-    <WorkbenchLayout
-      title="AI 素材"
-      subtitle="用已配置的图片和视频接口生成素材，结果保存在本地库。没有 Key 时不会假装能生成。"
-      extra={pool ? <span className="rounded-full border border-line bg-fill px-3 py-1 text-[11px] text-ink-3">Key 池 {pool.available}/{pool.total} 可用</span> : null}
-      listLabel="生成"
-      banner={<>
-        {poolProblem && <ProblemAlert message={poolProblem.message} action={poolProblem.action} />}
-        {pool && pool.total > 0 && pool.available === 0 && (
-          <Alert type="warning">所有 Key 都在冷却。等冷却结束再提交，或更换失效的密钥后重启后端。</Alert>
-        )}
-      </>}
-      list={(
-        <div className="stage-stack">
-          <button type="button" className={`stage-clip ${tab === 'image' ? 'is-on' : ''}`} onClick={() => setTab('image')}>
-            <span className="stage-clip-text"><strong>图片</strong><em>单张生成后可保存</em></span>
-          </button>
-          <button type="button" className={`stage-clip ${tab === 'video' ? 'is-on' : ''}`} onClick={() => setTab('video')}>
-            <span className="stage-clip-text"><strong>视频</strong><em>异步任务，完成后入库</em></span>
-          </button>
-        </div>
-      )}
-      canvas={        <Panel>
+      <div>
+        <PageHeader title="AI 素材" desc="用已配置的图片和视频接口生成素材，结果保存在本地库。" extra={pool ? <span className="rounded-full border border-line bg-fill px-3 py-1 text-[11px] text-ink-3">Key 池 {pool.available}/{pool.total} 可用</span> : null} />
+        {poolProblem && <ProblemAlert className="mb-4" message={poolProblem.message} action={poolProblem.action} />}
+        {pool && pool.total > 0 && pool.available === 0 && <Alert type="warning" className="mb-4">所有 Key 都在冷却。等冷却结束再提交，或更换失效的密钥后重启后端。</Alert>}
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="min-w-0">
+            <Panel>
           <div className="mb-4 inline-flex rounded-xl border border-line-soft bg-fill p-1">
             <button type="button" className={imageClass} onClick={() => setTab('image')}><ImageSquare size={15} />图片</button>
             <button type="button" className={videoClass} onClick={() => setTab('video')}><VideoCamera size={15} />视频</button>
@@ -534,8 +518,10 @@ export default function AIMediaPage() {
               )}
             </div>
           )}
-        </Panel>}
-      side={        <Panel title="AI Key 池" extra={<span className="text-[11px] text-ink-4">自动轮换</span>} className="lg:sticky lg:top-0 lg:self-start">
+            </Panel>
+          </div>
+          <aside className="min-w-0">
+            <Panel title="AI Key 池" extra={<span className="text-[11px] text-ink-4">自动轮换</span>} className="xl:sticky xl:top-4">
           {!pool ? <ProblemAlert message={poolProblem?.message || 'Key 池还没有读到。'} action={poolProblem?.action || '确认后端已启动后刷新本页。'} /> : pool.keys.length === 0 ? (
             <p className="text-[12px] leading-5 text-ink-3">池里没有密钥。配置环境变量后重启后端，本页会显示可用数量。</p>
           ) : (
@@ -554,9 +540,11 @@ export default function AIMediaPage() {
               <p className="pt-1 text-[10px] leading-4 text-ink-4">遇到 429/401 会自动切换下一个 Key；失效 Key 会进入冷却。</p>
             </div>
           )}
-        </Panel>}
-    />
-          <ImageLibraryPicker
+            </Panel>
+          </aside>
+        </div>
+      </div>
+      <ImageLibraryPicker
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         selectedUrls={pickerSelectedUrls}

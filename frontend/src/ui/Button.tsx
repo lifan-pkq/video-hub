@@ -23,8 +23,8 @@ const VARIANT: Record<ButtonVariant, string> = {
 }
 
 const SIZE = {
-  sm: 'h-7 px-2.5 text-xs gap-1 rounded-lg',
-  md: 'h-9 px-4 text-[13px] gap-1.5 rounded-[10px]',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
+  md: 'h-10 px-4 text-[13px] gap-2 rounded-[10px]',
 }
 
 const Button = forwardRef<HTMLButtonElement, Props>(function Button(
@@ -37,7 +37,7 @@ const Button = forwardRef<HTMLButtonElement, Props>(function Button(
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex select-none items-center justify-center font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT[variant]} ${SIZE[size]} ${full ? 'w-full' : ''} ${className}`}
+      className={`vh-button inline-flex select-none items-center justify-center font-medium transition-colors duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT[variant]} ${SIZE[size]} ${full ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {loading ? <CircleNotch className="spin" size={15} weight="bold" /> : icon}

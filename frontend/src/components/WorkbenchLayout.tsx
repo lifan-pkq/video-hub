@@ -4,26 +4,10 @@ import { ArrowLeft } from '@phosphor-icons/react'
 import { previewAspect } from '../features/edit/studio'
 
 const WORKBENCH_PATHS = new Set([
-  '/',
-  '/workbench',
-  '/videos',
-  '/images',
-  '/library',
-  '/library/import',
   '/edit',
   '/narrate',
   '/narrato',
-  '/ai-media',
-  '/ai-drama',
-  '/profiles',
-  '/download',
-  '/record',
-  '/export',
   '/motion',
-  '/publish',
-  '/tasks',
-  '/settings/system',
-  '/maintenance',
 ])
 
 export function isWorkbenchPath(pathname: string) {

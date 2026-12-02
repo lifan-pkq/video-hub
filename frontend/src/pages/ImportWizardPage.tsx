@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowLeft } from '@phosphor-icons/react'
 import { DownloadSimple, UploadSimple } from '@phosphor-icons/react'
 import { createBatchDownload, errorDetail, uploadVideo, type Video } from '../api'
-import { Button, Dropzone, ProblemAlert, TextArea, toast } from '../ui'
-import { WorkbenchLayout } from '../components/WorkbenchLayout'
+import { Button, Dropzone, PageHeader, Panel, ProblemAlert, StepBar, TextArea, toast } from '../ui'
 
 type Source = 'upload' | 'link'
 
@@ -76,88 +76,53 @@ export default function ImportWizardPage() {
   ]
 
   return (
-    <WorkbenchLayout
-      title="导入素材"
-      subtitle="本地原片直接入库；分享链接交给下载队列。这里不保存别人的灵感笔记。"
-      back={[{ to: '/videos', label: '返回素材库' }]}
-      listLabel="步骤"
-      listCount={`${step + 1}/3`}
-      banner={problem ? <ProblemAlert message={problem.message} action={problem.action} /> : null}
-      list={(
-        <div role="listbox" aria-label="导入步骤">
-          {steps.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="option"
-              aria-selected={step === item.id}
-              className={`stage-clip ${step === item.id ? 'is-on' : ''}`}
-              disabled={item.id > step}
-              onClick={() => { if (item.id < step) reset() }}
-            >
-              <span className="stage-clip-text">
-                <strong>{item.label}</strong>
-                <em>{item.id < step ? '已完成' : item.desc}</em>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      canvas={(
-        <div className="stage-stack">
-          {step === 0 && (
-            <div className="grid gap-4 md:grid-cols-2">
-              <button type="button" className="vh-card p-5 text-left hover:border-accent" onClick={() => choose('upload')}>
-                <UploadSimple size={22} className="text-accent" />
-                <strong className="mt-3 block text-[15px] text-ink-1">上传本地视频</strong>
-                <p className="mt-1 text-[12px] leading-5 text-ink-3">适合已经下载好的原片。上传完成后立刻出现在素材库。</p>
+    <div className="mx-auto max-w-4xl">
+      <Link to="/videos" className="mb-4 inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-accent"><ArrowLeft size={14} /> 返回素材库</Link>
+      <PageHeader title="导入素材" desc="本地原片直接入库；分享链接交给下载队列。" />
+      <StepBar steps={steps.map((item) => ({ label: item.label, desc: item.desc, state: item.id < step ? 'done' : item.id === step ? 'current' : 'todo' }))} />
+      {problem && <ProblemAlert className="mb-4" message={problem.message} action={problem.action} />}
+
+      <Panel>
+        {step === 0 && (
+          <div>
+            <div className="mb-5"><h2 className="section-title">素材从哪里来？</h2><p className="mt-1 text-xs text-ink-4">选择一种方式，之后仍可重新导入。</p></div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <button type="button" className="source-choice" onClick={() => choose('upload')}>
+                <UploadSimple size={24} className="text-accent" /><strong>上传本地视频</strong><span>适合已经下载好的原片，上传完成后直接进入素材库。</span>
               </button>
-              <button type="button" className="vh-card p-5 text-left hover:border-accent" onClick={() => choose('link')}>
-                <DownloadSimple size={22} className="text-accent" />
-                <strong className="mt-3 block text-[15px] text-ink-1">从链接导入</strong>
-                <p className="mt-1 text-[12px] leading-5 text-ink-3">每行一条链接即可下载。视频进视频素材库；抖音图文会把原图存进图片素材库，无需 Cookie。</p>
+              <button type="button" className="source-choice" onClick={() => choose('link')}>
+                <DownloadSimple size={24} className="text-accent" /><strong>从链接导入</strong><span>视频进入视频素材库，抖音图文原图进入图片素材库。</span>
               </button>
             </div>
-          )}
-          {step === 1 && source === 'upload' && (
-            <Dropzone accept="video/*" uploading={uploading} progress={progress} tip="支持常见视频格式，上传后自动生成封面" onFile={(file) => void onFile(file)} />
-          )}
-          {step === 1 && source === 'link' && (
-            <div className="stage-stack">
-              <TextArea value={text} onChange={setText} rows={8} placeholder="每行一个视频或图文链接" />
-              <div className="flex gap-2">
-                <Button variant="primary" icon={<DownloadSimple size={15} />} loading={submitting} onClick={() => void submitLinks()}>提交下载</Button>
-                <Link to="/download"><Button variant="ghost">去下载页解析画质</Button></Link>
-              </div>
+          </div>
+        )}
+
+        {step === 1 && source === 'upload' && (
+          <div><div className="mb-5"><h2 className="section-title">上传本地视频</h2><p className="mt-1 text-xs text-ink-4">上传期间请保持页面打开。</p></div><Dropzone accept="video/*" uploading={uploading} progress={progress} tip="支持常见视频格式，上传后自动生成封面" onFile={(file) => void onFile(file)} /></div>
+        )}
+
+        {step === 1 && source === 'link' && (
+          <div>
+            <label className="field-label">每行一个视频或图文链接<TextArea value={text} onChange={setText} rows={9} placeholder={'https://…\nhttps://…'} /></label>
+            <div className="mt-4 flex flex-wrap justify-end gap-2"><Link to="/download"><Button variant="ghost">先解析画质</Button></Link><Button variant="primary" icon={<DownloadSimple size={15} />} loading={submitting} onClick={() => void submitLinks()}>提交下载</Button></div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="py-5 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success">✓</span>
+            <h2 className="mt-4 text-lg font-medium text-ink-1">{uploaded ? '素材已入库' : '下载已进入队列'}</h2>
+            <p className="mx-auto mt-2 max-w-lg text-[13px] leading-6 text-ink-3">{uploaded ? `「${uploaded.title}」可以直接剪辑。` : `已排队 ${taskCount} 个下载。可以离开本页，在任务中心查看进度和失败原因。`}</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              {uploaded ? <Link to="/edit" state={{ videoIds: [uploaded.id] }}><Button variant="primary">去智能剪辑</Button></Link> : <Link to="/tasks"><Button variant="primary">查看任务</Button></Link>}
+              <Link to="/videos"><Button variant="ghost">打开素材库</Button></Link>
+              <Button variant="text" onClick={reset}>再导入一条</Button>
             </div>
-          )}
-          {step === 2 && (
-            <div className="stage-stack">
-              {uploaded ? (
-                <p className="text-[13px] text-ink-2">「{uploaded.title}」已进入视频素材库，可以直接剪辑。</p>
-              ) : (
-                <p className="text-[13px] text-ink-2">已排队 {taskCount} 个下载。视频会进视频素材库，图文原图会进图片素材库。可以离开本页，失败原因会写在任务上。</p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      side={(
-        <div className="stage-stack">
-          <p className="studio-fine">{steps[step]?.desc}。点左侧已完成的步骤可以重来。</p>
-          {step > 0 && <Button variant="ghost" onClick={reset}>重选来源</Button>}
-          {step === 2 && (
-            <div className="studio-actions">
-              {uploaded && <Link to="/edit" state={{ videoIds: [uploaded.id] }}><Button variant="primary">去智能剪辑</Button></Link>}
-              {!uploaded && <Link to="/tasks"><Button variant="primary">查看任务</Button></Link>}
-              <div className="studio-action-row">
-                <Link to="/videos"><Button variant="ghost">打开素材库</Button></Link>
-                <Button variant="ghost" onClick={reset}>再导入一条</Button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    />
+          </div>
+        )}
+      </Panel>
+
+      {step === 1 && <Button className="mt-4" variant="text" icon={<ArrowLeft size={14} />} onClick={reset}>重新选择来源</Button>}
+    </div>
   )
 }

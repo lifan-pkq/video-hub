@@ -10,8 +10,7 @@ import {
   resumeDramaProject,
   type DramaProjectSummary,
 } from '../api'
-import { Alert, Button, Input, Panel, Progress, Select, Switch, TextArea, toast } from '../ui'
-import { WorkbenchLayout } from '../components/WorkbenchLayout'
+import { Alert, Button, Input, PageHeader, Panel, Progress, Select, Switch, TextArea, toast } from '../ui'
 
 const RATIOS = [
   { value: '9:16', label: '9:16 竖屏（抖音）' },
@@ -138,120 +137,52 @@ export default function AIDramaPage() {
   }
 
   return (
-    <WorkbenchLayout
-      title="AI 短剧"
-      subtitle="粘贴小说，自动生成短剧。集数、镜头和时长由 AI 决定，确认规划后再开始生成。"
-      listLabel="短剧项目"
-      listCount={projects.length}
-      banner={loadError ? <Alert type="error">{loadError}</Alert> : null}
-      list={(
-        <div className="stage-stack">
-          {projects.length === 0 && <p className="studio-empty">还没有项目。先在中间粘贴小说。</p>}
-          {projects.map((project) => (
-            <Panel key={project.id} pad="sm" className="cursor-pointer hover:border-accent">
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => navigate(`/ai-drama/${project.id}`)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    navigate(`/ai-drama/${project.id}`)
-                  }
-                }}
-              >
-                {/* 第 1 行：图标 + 剧名 + 状态 + 失败 icon（悬停看全文，点开展开） */}
-                <div className="flex items-center gap-2">
-                  <FilmStrip size={20} className="shrink-0 text-accent" />
-                  <strong className="min-w-0 flex-1 truncate text-sm">{project.title || '未命名短剧'}</strong>
-                  {project.error && (
-                    <button
-                      type="button"
-                      className="shrink-0 text-danger"
-                      title={project.error}
-                      aria-label="查看失败原因"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        setErrorOpenId(errorOpenId === project.id ? '' : project.id)
-                      }}
-                    >
-                      <WarningCircle size={16} weight="fill" />
-                    </button>
-                  )}
-                  <span className="shrink-0"><StatusTag status={project.status} /></span>
-                </div>
-                {/* 第 2 行：集数 / 总镜头 / 创建时间，单行截断 */}
-                <p className="mt-1.5 truncate text-xs text-ink-3">
-                  {project.options.episodes_count} 集 · {project.episodes.reduce((sum, ep) => sum + (ep.shots_total || 0), 0)} 镜 · {project.created_at}
-                </p>
-                {/* 第 3 行：进度条通栏 + 百分比 */}
-                <div className="mt-2.5 flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Progress percent={(project.progress || 0) / 100} status={project.status === 'failed' ? 'error' : project.status === 'success' ? 'success' : 'normal'} />
+    <div>
+      <PageHeader title="AI 短剧" desc="粘贴小说，先由 AI 生成集数与镜头规划，确认后再开始生成。" />
+      {loadError && <Alert type="error" className="mb-4">{loadError}</Alert>}
+
+      <Panel title="创建短剧">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.6fr)]">
+          <div className="space-y-4">
+            <label className="field-label">剧名（可选，留空由 AI 命名）<Input value={title} onChange={setTitle} placeholder="例如：重生之我在京城当首富" /></label>
+            <label className="field-label">完整小说内容（至少 200 字，当前 {novel.trim().length} 字）<TextArea value={novel} onChange={setNovel} rows={14} placeholder="粘贴完整小说。AI 会提取主要角色、建立外貌档案并拆分每集分镜。" /></label>
+          </div>
+          <div className="space-y-4">
+            <label className="field-label">画幅<Select value={aspectRatio} onChange={setAspectRatio} options={RATIOS} /></label>
+            <label className="field-label">画风<Select value={style} onChange={setStyle} options={STYLE_OPTIONS} /></label>
+            <label className="field-label" title="单个生成步骤失败后的最大换 Key 重试次数，超限可断点续跑">单步重试上限<Select value={maxAttempts} onChange={setMaxAttempts} options={ATTEMPT_OPTIONS} /></label>
+            <label className="field-label" title="每镜按剧情出几张连环画分镜图，第 1 张就是首帧图">每镜分镜图<Select value={storyboardFrames} onChange={setStoryboardFrames} options={BOARD_OPTIONS} /></label>
+            <label className="flex items-center gap-2 text-xs text-ink-3"><Switch checked={burnSubtitles} onChange={setBurnSubtitles} label="烧录台词字幕" />烧录台词字幕</label>
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4">
+          <p className="max-w-2xl text-xs leading-5 text-ink-4">集数、镜头数和每镜时长由 AI 决定。提交后先查看规划，确认才正式生成；中断后可断点续跑。</p>
+          <Button variant="primary" icon={<Plus size={16} />} loading={creating} onClick={submit}>生成短剧规划</Button>
+        </div>
+      </Panel>
+
+      <section className="mt-7" aria-labelledby="drama-projects">
+        <div className="mb-4 flex items-center justify-between"><h2 id="drama-projects" className="section-title">短剧项目</h2><span className="text-xs text-ink-4">{projects.length} 个</span></div>
+        {projects.length === 0 ? <div className="vh-card"><p className="py-12 text-center text-xs text-ink-4">还没有项目，从上方粘贴小说开始。</p></div> : (
+          <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {projects.map((project) => (
+              <Panel key={project.id} pad="sm" className="hover:border-line">
+                <div role="button" tabIndex={0} onClick={() => navigate(`/ai-drama/${project.id}`)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/ai-drama/${project.id}`) } }}>
+                  <div className="flex items-center gap-2"><FilmStrip size={20} className="shrink-0 text-accent" /><strong className="min-w-0 flex-1 truncate text-sm">{project.title || '未命名短剧'}</strong>{project.error && <button type="button" className="shrink-0 text-danger" title={project.error} aria-label="查看失败原因" onClick={(event) => { event.stopPropagation(); setErrorOpenId(errorOpenId === project.id ? '' : project.id) }}><WarningCircle size={16} weight="fill" /></button>}<span className="shrink-0"><StatusTag status={project.status} /></span></div>
+                  <p className="mt-2 truncate text-xs text-ink-3">{project.options.episodes_count} 集 · {project.episodes.reduce((sum, episode) => sum + (episode.shots_total || 0), 0)} 镜 · {project.created_at}</p>
+                  <div className="mt-3 flex items-center gap-2"><div className="min-w-0 flex-1"><Progress percent={(project.progress || 0) / 100} status={project.status === 'failed' ? 'error' : project.status === 'success' ? 'success' : 'normal'} /></div><span className="shrink-0 text-xs text-ink-3">{Math.round(project.progress || 0)}%</span></div>
+                  <div className="mt-3 flex items-center gap-1.5" onClick={(event) => event.stopPropagation()}>
+                    {(project.status === 'failed' || project.status === 'cancelled') && <Button size="sm" icon={<ArrowClockwise size={14} />} onClick={() => action('resume', project.id)}>继续</Button>}
+                    {(project.status === 'running' || project.status === 'pending') && <Button size="sm" variant="ghost" icon={<Stop size={14} />} onClick={() => action('cancel', project.id)}>取消</Button>}
+                    <Button size="sm" variant="text" icon={<Trash size={14} />} aria-label="删除项目" className="ml-auto" onClick={() => action('delete', project.id)} />
                   </div>
-                  <span className="shrink-0 text-xs text-ink-3">{Math.round(project.progress || 0)}%</span>
                 </div>
-                {/* 第 4 行：操作按钮，点卡片本身就是查看结果 */}
-                <div className="mt-2.5 flex items-center gap-1.5" onClick={(event) => event.stopPropagation()}>
-                  {(project.status === 'failed' || project.status === 'cancelled') && (
-                    <Button size="sm" icon={<ArrowClockwise size={14} />} onClick={() => action('resume', project.id)}>继续</Button>
-                  )}
-                  {(project.status === 'running' || project.status === 'pending') && (
-                    <Button size="sm" variant="ghost" icon={<Stop size={14} />} onClick={() => action('cancel', project.id)}>取消</Button>
-                  )}
-                  <Button size="sm" variant="text" icon={<Trash size={14} />} aria-label="删除项目" className="ml-auto" onClick={() => action('delete', project.id)} />
-                </div>
-              </div>
-              {/* 失败原因默认不占地方：只有点了上面那个红色 icon 才展开显示全文 */}
-              {project.error && errorOpenId === project.id && (
-                <p className="mt-2 rounded-lg bg-danger/5 p-2 text-xs leading-relaxed text-danger">{project.error}</p>
-              )}
-            </Panel>
-          ))}
-        </div>
-      )}
-      canvas={(
-        <div className="stage-stack">
-          <label className="text-xs text-ink-3">剧名（可选，留空由 AI 命名）
-            <Input value={title} onChange={setTitle} placeholder="例如：重生之我在京城当首富" className="mt-1" />
-          </label>
-          <label className="text-xs text-ink-3">完整小说内容（至少 200 字，当前 {novel.trim().length} 字）
-            <TextArea
-              value={novel}
-              onChange={setNovel}
-              rows={16}
-              className="mt-1"
-              placeholder="把完整小说粘贴到这里。AI 会自动提取主要角色并生成固定外貌/服装档案，再拆成每集分镜。"
-            />
-          </label>
-        </div>
-      )}
-      side={(
-        <div className="stage-stack">
-          <label className="text-xs text-ink-3">画幅
-            <Select value={aspectRatio} onChange={setAspectRatio} options={RATIOS} className="mt-1" />
-          </label>
-          <label className="text-xs text-ink-3">画风
-            <Select value={style} onChange={setStyle} options={STYLE_OPTIONS} className="mt-1" />
-          </label>
-          <label className="text-xs text-ink-3" title="单个生成步骤失败后的最大换 Key 重试次数，超限可断点续跑">
-            单步重试上限
-            <Select value={maxAttempts} onChange={setMaxAttempts} options={ATTEMPT_OPTIONS} className="mt-1" />
-          </label>
-          <label className="text-xs text-ink-3" title="每镜按剧情出几张连环画分镜图，第 1 张就是首帧图">
-            每镜分镜图
-            <Select value={storyboardFrames} onChange={setStoryboardFrames} options={BOARD_OPTIONS} className="mt-1" />
-          </label>
-          <label className="flex items-center gap-2 text-xs text-ink-3">
-            <Switch checked={burnSubtitles} onChange={setBurnSubtitles} label="烧录台词字幕" />
-            烧录台词字幕
-          </label>
-          <Button variant="primary" icon={<Plus size={16} />} loading={creating} onClick={submit}>开始生成短剧</Button>
-          <p className="text-xs text-ink-4">
-            集数、每集镜头数、每镜时长都由 AI 根据小说自主决定。开始后先在结果页展示全部镜头规划，确认后点「开始生成」才正式生成，中断后点「继续」可断点续跑。
-          </p>
-        </div>
-      )}
-    />
+                {project.error && errorOpenId === project.id && <p className="mt-2 rounded-lg bg-danger-soft p-2 text-xs leading-relaxed text-danger">{project.error}</p>}
+              </Panel>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   )
 }

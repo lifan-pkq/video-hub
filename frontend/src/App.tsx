@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { ClockCounterClockwise, List, MagnifyingGlass, Video, X } from '@phosphor-icons/react'
+import { ClockCounterClockwise, List, MagnifyingGlass, Video } from '@phosphor-icons/react'
 import { useTheme } from './theme'
 import { MOBILE_NAV, NAV_GROUPS, NAV_ITEMS } from './nav'
-import { ConfirmHost, ToastHost } from './ui'
+import { ConfirmHost, Modal, ToastHost } from './ui'
 import ThemeToggle from './components/ThemeToggle'
 import CommandPalette from './components/CommandPalette'
 import TaskFocusBanner from './components/TaskFocusBanner'
@@ -11,7 +11,6 @@ import { isResultPath, isWorkbenchPath } from './components/WorkbenchLayout'
 import { TaskCenterProvider, useTaskCenter } from './context/TaskCenter'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
-const WorkbenchPage = lazy(() => import('./pages/WorkbenchPage'))
 const ImportWizardPage = lazy(() => import('./pages/ImportWizardPage'))
 const VideosPage = lazy(() => import('./pages/VideosPage'))
 const ImagesPage = lazy(() => import('./pages/ImagesPage'))
@@ -77,9 +76,6 @@ function AppContent() {
           <span className="brand-mark"><Video size={19} weight="fill" /></span>
           <span><strong>Video Hub</strong><small>视频创作工作台</small></span>
         </NavLink>
-        <button className="sidebar-search" type="button" onClick={() => setPaletteOpen(true)}>
-          <MagnifyingGlass size={16} /><span>搜索与跳转</span><kbd>⌘ K</kbd>
-        </button>
         <nav className="sidebar-nav" aria-label="主导航">
           {NAV_GROUPS.map((group) => (
             <div className="nav-group" key={group}>
@@ -109,12 +105,12 @@ function AppContent() {
           </div>
         </header>}
 
-        <main id="main" ref={mainRef} className={`workspace-main${stage ? '' : ' workspace-simple'}`} tabIndex={-1}>
+        <main id="main" ref={mainRef} className="workspace-main" tabIndex={-1}>
           <div key={location.pathname} className={`page-in page-container${stage ? ' page-stage' : ''}`}>
             <Suspense fallback={<PageLoader />}>
               <Routes location={location}>
                 <Route path="/" element={<DashboardPage />} />
-                <Route path="/workbench" element={<WorkbenchPage />} />
+                <Route path="/workbench" element={<Navigate to="/" replace />} />
                 <Route path="/videos" element={<VideosPage />} />
                 <Route path="/images" element={<ImagesPage />} />
                 <Route path="/library" element={<VideosPage />} />
@@ -152,12 +148,9 @@ function AppContent() {
         <button type="button" className={`dock-item ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen(true)} aria-label="更多页面"><List size={20} /><span>更多</span></button>
       </nav>}
 
-      {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
-        <section className="mobile-more" role="dialog" aria-modal="true" aria-label="更多页面" onClick={(event) => event.stopPropagation()}>
-          <header><div><p className="eyebrow">WORKSPACE</p><h2>前往其他页面</h2></div><button className="icon-button" onClick={() => setMoreOpen(false)} aria-label="关闭"><X size={20} /></button></header>
-          <div className="mobile-more-grid">{NAV_ITEMS.map((item) => { const Icon = item.icon; return <NavLink key={item.to} to={item.to} end={item.to === '/'}><Icon size={21} /><span>{item.label}</span>{item.to === '/tasks' && runningTasks > 0 && <b>{runningTasks}</b>}</NavLink> })}</div>
-        </section>
-      </div>}
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="前往其他页面" width={520}>
+        <div className="mobile-more-grid">{NAV_ITEMS.map((item) => { const Icon = item.icon; return <NavLink key={item.to} to={item.to} end={item.to === '/'}><Icon size={21} /><span>{item.label}</span>{item.to === '/tasks' && runningTasks > 0 && <b>{runningTasks}</b>}</NavLink> })}</div>
+      </Modal>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <TaskFocusBanner />
       <ToastHost /><ConfirmHost />

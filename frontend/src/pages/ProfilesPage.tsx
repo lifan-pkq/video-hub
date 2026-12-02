@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, Trash, UploadSimple, UserCircle } from '@phosphor-icons/react'
-import { Button, EmptyState, Input, ProblemAlert, TextArea, confirmDialog, toast } from '../ui'
-import { WorkbenchLayout } from '../components/WorkbenchLayout'
+import { Button, EmptyState, Input, PageHeader, Panel, ProblemAlert, Segment, TextArea, confirmDialog, toast } from '../ui'
 import RequestState from '../ui/RequestState'
 import {
   deleteProfile,
@@ -152,96 +151,52 @@ export default function ProfilesPage() {
   }
 
   return (
-    <WorkbenchLayout
-      title="创作档案"
-      subtitle="固定人物、场景和系列风格。任务保存使用时的快照，之后修改档案不会改变历史成片。"
-      extra={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setForm({ name: '' })}>新建档案</Button>}
-      listLabel="档案"
-      listCount={profiles.length}
-      banner={
-        <>
-          <RequestState error={loadError} hasData={hasData} loading={loading} onRetry={load} />
-          {formError && <ProblemAlert message={formError} action="改完再点保存。历史任务里的档案快照不会变。" />}
-        </>
-      }
-      list={(
-        <div className="stage-stack">
-          {KIND_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className={`stage-clip ${kind === option.value ? 'is-on' : ''}`}
-              onClick={() => setKind(option.value as ProfileKind)}
-            >
-              <span className="stage-clip-text"><strong>{option.label}</strong></span>
+    <div>
+      <PageHeader title="创作档案" desc="固定人物、场景和系列风格。任务保留使用时的快照，后续修改不会影响历史成片。" extra={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setForm({ name: '' })}>新建档案</Button>} />
+      <RequestState error={loadError} hasData={hasData} loading={loading} onRetry={load} className="mb-4" />
+      {formError && <ProblemAlert className="mb-4" message={formError} action="修改后再保存；历史任务里的档案快照不会变。" />}
+      <Segment className="mb-5 w-full" value={kind} onChange={(value) => { setKind(value as ProfileKind); setForm({ name: '' }) }} options={KIND_OPTIONS} />
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(230px,290px)_minmax(0,1fr)]">
+        <Panel title={KIND_OPTIONS.find((option) => option.value === kind)?.label} extra={<span className="text-xs text-ink-4">{profiles.length}</span>} pad="sm">
+          {loading && !hasData ? <p className="py-6 text-center text-xs text-ink-4">正在读取</p> : profiles.length === 0 ? (
+            <p className="py-6 text-center text-xs text-ink-4">这一类还没有档案。</p>
+          ) : <div className="space-y-2">{profiles.map((profile) => (
+            <button key={profile.id} type="button" className={`task-list-item ${form.id === profile.id ? 'is-on' : ''}`} onClick={() => { setForm(profile); if (kind === 'preferences') setPronunciation(Object.entries(profile.pronunciation ?? {}).map(([key, value]) => `${key}=${value}`).join('\n')) }}>
+              <span className="min-w-0 flex-1"><strong className="block truncate text-[13px] font-medium text-ink-1">{profile.name}</strong><span className="mt-1 block text-[11px] text-ink-4">版本 {profile.version}</span></span>
             </button>
-          ))}
-          {loading && !hasData ? <p className="studio-empty">正在读取</p> : profiles.length === 0 ? (
-            <p className="studio-empty">这一类还没有档案。</p>
-          ) : profiles.map((profile) => (
-            <button
-              key={profile.id}
-              type="button"
-              className={`stage-clip ${form.id === profile.id ? 'is-on' : ''}`}
-              onClick={() => {
-                setForm(profile)
-                if (kind === 'preferences') setPronunciation(Object.entries(profile.pronunciation ?? {}).map(([key, value]) => `${key}=${value}`).join('\n'))
-              }}
-            >
-              <span className="stage-clip-text">
-                <strong>{profile.name}</strong>
-                <em>版本 {profile.version}</em>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      canvas={(
-        <div className="stage-stack">
-          <label className="block"><span className="mb-1.5 block text-xs text-ink-3">名称</span><Input value={form.name ?? ''} onChange={(value) => update('name', value)} placeholder="例如：陈默 / 家里 / 回声系列" /></label>
-          {KIND_FIELDS[kind].map((field) => (
-            <label key={field} className="block">
-              <span className="mb-1.5 block text-xs text-ink-3">{FIELD_LABELS[field]}</span>
-              <TextArea value={String(form[field as keyof CreativeProfile] ?? '')} onChange={(value) => update(field, value)} rows={field === 'description' ? 2 : 4} />
-            </label>
-          ))}
-          {kind === 'preferences' && (
-            <label className="block">
-              <span className="mb-1.5 block text-xs text-ink-3">专属发音词典（每行：原词=TTS 读音）</span>
-              <TextArea value={pronunciation} onChange={setPronunciation} rows={8} placeholder={'陈默=陈莫\n重庆=崇庆'} />
-              <span className="mt-1 block text-[11px] text-ink-4">只改变朗读文本，字幕始终保留原词。</span>
-            </label>
-          )}
-        </div>
-      )}
-      side={(
-        <div className="stage-stack">
-          <p className="studio-fine">{form.id ? `正在编辑「${form.name}」` : '新档案'}。保存后的修改不会改历史成片里的快照。</p>
+          ))}</div>}
+        </Panel>
+
+        <Panel title={form.id ? `编辑「${form.name}」` : '新建档案'} extra={<span className="text-xs text-ink-4">保存不会影响历史快照</span>}>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="field-label md:col-span-2">名称<Input value={form.name ?? ''} onChange={(value) => update('name', value)} placeholder="例如：陈默 / 家里 / 回声系列" /></label>
+            {KIND_FIELDS[kind].map((field) => (
+              <label key={field} className={`field-label ${field === 'description' ? 'md:col-span-2' : ''}`}>
+                {FIELD_LABELS[field]}<TextArea value={String(form[field as keyof CreativeProfile] ?? '')} onChange={(value) => update(field, value)} rows={field === 'description' ? 2 : 4} />
+              </label>
+            ))}
+            {kind === 'preferences' && (
+              <label className="field-label md:col-span-2">专属发音词典（每行：原词=TTS 读音）<TextArea value={pronunciation} onChange={setPronunciation} rows={8} placeholder={'陈默=陈莫\n重庆=崇庆'} /><span className="text-[11px] text-ink-4">只改变朗读文本，字幕始终保留原词。</span></label>
+            )}
+          </div>
+
           {kind === 'characters' && (
-            <div className="rounded-xl border border-line-soft bg-fill p-3">
-              <p className="text-xs text-ink-2">标准参考图（建议 3–5 张）</p>
-              <p className="mt-1 text-[11px] text-ink-4">生成时会强制携带，固定特征和年龄规则也会一并发送。</p>
-              <input type="file" accept="image/*" multiple onChange={(event) => { void upload(event.target.files); event.currentTarget.value = '' }} className="mt-3 text-xs" />
-              <div className="mt-3 flex flex-wrap gap-2">
-                {(form.references ?? []).map((reference, index) => (
-                  <div key={reference.name} className="relative">
-                    <img src={reference.url} alt="人物标准参考" className="h-20 w-20 rounded-lg object-cover" />
-                    <button type="button" aria-label="移除参考图" onClick={() => update('references', (form.references ?? []).filter((_, itemIndex) => itemIndex !== index))} className="absolute right-1 top-1 rounded bg-black/70 p-1 text-white"><Trash size={11} /></button>
-                  </div>
-                ))}
-              </div>
+            <div className="mt-5 rounded-xl border border-line-soft bg-fill p-4">
+              <p className="text-xs font-medium text-ink-2">标准参考图（建议 3–5 张）</p><p className="mt-1 text-[11px] text-ink-4">生成时会强制携带，固定特征和年龄规则也会一并发送。</p>
+              <input type="file" accept="image/*" multiple onChange={(event) => { void upload(event.target.files); event.currentTarget.value = '' }} className="mt-3 text-xs text-ink-3 file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-2 file:text-xs file:text-accent" />
+              <div className="mt-3 flex flex-wrap gap-2">{(form.references ?? []).map((reference, index) => <div key={reference.name} className="relative"><img src={reference.url} alt="人物标准参考" className="h-20 w-20 rounded-lg object-cover" /><button type="button" aria-label="移除参考图" onClick={() => update('references', (form.references ?? []).filter((_, itemIndex) => itemIndex !== index))} className="absolute right-1 top-1 rounded bg-black/70 p-1 text-white"><Trash size={11} /></button></div>)}</div>
               {!(form.references ?? []).length && <UploadSimple size={22} className="mt-3 text-ink-4" />}
             </div>
           )}
-          {profiles.length === 0 && !loading && (
-            <EmptyState icon={<UserCircle size={25} />} title="这一类还没有档案" desc="在中间填写名称后保存。人物档案可以带参考图，发音写在默认偏好里。" />
-          )}
-          <div className="studio-actions">
+
+          {profiles.length === 0 && !loading && <EmptyState icon={<UserCircle size={25} />} title="建立这一类别的第一份档案" desc="填写名称与说明后保存；人物档案还可以添加参考图。" />}
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-line-soft pt-4">
+            {form.id && <Button variant="text" className="mr-auto text-danger" onClick={() => void remove()}>删除档案</Button>}
             <Button variant="primary" loading={saving} onClick={() => void save()}>保存档案</Button>
-            {form.id && <Button variant="danger" onClick={() => void remove()}>删除</Button>}
           </div>
-        </div>
-      )}
-    />
+        </Panel>
+      </div>
+    </div>
   )
 }

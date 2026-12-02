@@ -106,7 +106,7 @@ export default function Modal({ open, onClose, title, children, footer, width = 
                 type="button"
                 aria-label="关闭"
                 onClick={onClose}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-fill hover:text-ink-1"
+                className="modal-close flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-fill hover:text-ink-1"
               >
                 <X size={15} />
               </button>
@@ -114,7 +114,7 @@ export default function Modal({ open, onClose, title, children, footer, width = 
           )}
           <div className={fitViewport ? 'min-h-0 flex-auto overflow-y-auto px-5 py-4' : 'px-5 py-4'}>{children}</div>
           {footer != null && (
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line-soft px-5 py-3.5">{footer}</div>
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line-soft px-5 py-3.5">{footer}</div>
           )}
         </div>
       </div>

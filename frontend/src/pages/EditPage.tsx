@@ -18,7 +18,7 @@ import {
   type Video,
 } from '../api'
 import { clock, historyLabel, previewAspect, taskSourceTitle } from '../features/edit/studio'
-import { Switch, toast } from '../ui'
+import { Button, Switch, toast } from '../ui'
 import { SourcePlayer, WorkbenchLayout } from '../components/WorkbenchLayout'
 
 const LAYOUTS: Array<{ id: DouyinLayout; title: string; detail: string }> = [
@@ -54,6 +54,7 @@ export default function EditPage() {
   const [query, setQuery] = useState('')
   const [instruction, setInstruction] = useState('')
   const [maxSeconds, setMaxSeconds] = useState(DEFAULT_CLIP_CAP_SECONDS)
+  const [maxSecondsError, setMaxSecondsError] = useState('')
   const [capabilityNotes, setCapabilityNotes] = useState<CapabilityStatus[]>([])
   const [layout, setLayout] = useState<DouyinLayout>('interview')
   const [chenzeStyle, setChenzeStyle] = useState(false)
@@ -148,14 +149,15 @@ export default function EditPage() {
         : { enabled: false }
       const rawLimit = maxSeconds.trim()
       if (!/^\d+$/.test(rawLimit)) {
-        toast.error('单条最长请填 5 到 90 的整数秒。这是上限，默认 30。')
+        setMaxSecondsError('请输入 5 到 90 的整数秒。')
         return
       }
       const limitSeconds = Number(rawLimit)
       if (limitSeconds < 5 || limitSeconds > 90) {
-        toast.error('单条最长请填 5 到 90 的整数秒。这是上限，默认 30。')
+        setMaxSecondsError('请输入 5 到 90 的整数秒。')
         return
       }
+      setMaxSecondsError('')
       const job = await startDouyinProduce(
         selectedVideoId,
         instruction.trim(),
@@ -251,7 +253,7 @@ export default function EditPage() {
             <p className="studio-empty">先从左侧选一条原片，画面会显示在这里。</p>
           )}
         <form
-          className="studio-compose"
+          className="studio-compose edit-compose"
           onSubmit={(event) => {
             event.preventDefault()
             void startProduce()
@@ -259,173 +261,108 @@ export default function EditPage() {
         >
           <div className="studio-picked">
             <h2>{selected ? selected.title : '先选一条原片'}</h2>
-            {selected && <span className="tnum">{clock(selected.duration)}</span>}
+            {selected && <span className="timecode-inline">{clock(selected.duration)}</span>}
           </div>
-          <input
-            className="studio-prompt"
-            value={instruction}
-            maxLength={400}
-            onChange={(event) => setInstruction(event.target.value)}
-            placeholder="想留什么，可选。例如只生成1条，时长不超过15秒"
-            aria-label="想留什么样的片段"
-          />
-          <label className="studio-limit">
-            <span>单条最长（秒）</span>
-            <input
-              value={maxSeconds}
-              inputMode="numeric"
-              maxLength={2}
-              onChange={(event) => setMaxSeconds(event.target.value.replace(/[^\d]/g, '').slice(0, 2))}
-              placeholder="30"
-              aria-label="单条最长秒数"
-            />
-          </label>
-          <p className="studio-fine">这是上限，不是精确时长。成片会收到完整句尾，通常更短。放不进就失败，不会静默保留整段。旧接口不传这个字段时，仍用原来的系统窗口。</p>
-          {capabilityNotes.map((item) => (
-            <p key={item.id} className="studio-fine">{item.summary} {item.next}</p>
-          ))}
-          <div className="studio-layouts" role="radiogroup" aria-label="成片版式">
-            {LAYOUTS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="radio"
-                aria-checked={layout === item.id}
-                className={`studio-layout ${layout === item.id ? 'is-on' : ''}`}
-                onClick={() => setLayout(item.id)}
-              >
-                <strong>{item.title}</strong>
-                <span>{item.detail}</span>
-              </button>
-            ))}
-          </div>
-          {layout === 'original' && (
-            <p className="studio-fine">
-              成片跟随原片宽高比，横屏不会被裁成 9:16。最长边不超过现有竖屏成片的尺寸上限，较小的画面也不会被放大。字幕、封面、标题、话题和简介仍会生成。
-            </p>
-          )}
-          <div className="studio-chenze">
-            <div className="studio-chenze-row">
-              <Switch checked={chenzeStyle} onChange={setChenzeStyle} label="使用陈泽剪辑方式" />
-              <div>
-                <strong>陈泽剪辑方式</strong>
-                <p className="studio-fine">可选，默认关闭。关闭时仍按现在的方式选段和出片。</p>
+
+          <section className="form-section" aria-labelledby="clip-request">
+            <div className="form-section-head"><span>01</span><div><h3 id="clip-request">片段要求</h3><p>告诉系统想保留什么；留空则自动选段。</p></div></div>
+            <label className="field-label">
+              想留下的内容（可选）
+              <input
+                className="studio-prompt"
+                value={instruction}
+                maxLength={400}
+                onChange={(event) => setInstruction(event.target.value)}
+                placeholder="例如：只保留关于选择的讨论，生成 1 条"
+              />
+            </label>
+            <label className="studio-limit">
+              <span>单条最长（秒）</span>
+              <input
+                value={maxSeconds}
+                inputMode="numeric"
+                maxLength={2}
+                aria-invalid={Boolean(maxSecondsError)}
+                onChange={(event) => { setMaxSeconds(event.target.value.replace(/[^\d]/g, '').slice(0, 2)); setMaxSecondsError('') }}
+                placeholder="30"
+                aria-label="单条最长秒数"
+              />
+            </label>
+            {maxSecondsError ? <p className="field-error" role="alert">{maxSecondsError}</p> : <p className="studio-fine">这是时长上限，成片会尽量保留完整句尾。</p>}
+            {capabilityNotes.map((item) => <p key={item.id} className="studio-fine">{item.summary} {item.next}</p>)}
+          </section>
+
+          <section className="form-section" aria-labelledby="frame-request">
+            <div className="form-section-head"><span>02</span><div><h3 id="frame-request">画面与字幕</h3><p>选择成片画幅，以及是否烧录转写字幕。</p></div></div>
+            <fieldset className="field-set">
+              <legend>成片版式</legend>
+              <div className="choice-grid" role="radiogroup" aria-label="成片版式">
+                {LAYOUTS.map((item) => (
+                  <button key={item.id} type="button" role="radio" aria-checked={layout === item.id} className={`choice-card ${layout === item.id ? 'is-on' : ''}`} onClick={() => setLayout(item.id)}>
+                    <strong>{item.title}</strong><span>{item.detail}</span>
+                  </button>
+                ))}
               </div>
-            </div>
-            {chenzeStyle && (
-              <>
-                <p className="studio-fine">
-                  打开后会自动识别事件单元并挑选候选，不用逐条手点规则。知识包 v1 的个人风格还没有人工验收，没被明确打开的规则不会自动执行。账号要对上已核的「陈泽-」、抖音号 9896719.（含尾点）和本人主页，同名或转载不会当成本人。
-                </p>
-                <div className="studio-chenze-fields">
-                  <label>
-                    展示名
-                    <input value={chenzeName} onChange={(event) => setChenzeName(event.target.value)} placeholder="陈泽-" autoComplete="off" />
-                  </label>
-                  <label>
-                    抖音号
-                    <input value={chenzeId} onChange={(event) => setChenzeId(event.target.value)} placeholder="9896719." autoComplete="off" />
-                  </label>
-                  <label className="studio-chenze-wide">
-                    本人主页
-                    <input value={chenzeHome} onChange={(event) => setChenzeHome(event.target.value)} placeholder="已核本人主页链接" autoComplete="off" />
-                  </label>
-                  <label>
-                    栏目
-                    <select
-                      value={chenzeColumn}
-                      onChange={(event) => setChenzeColumn(event.target.value as '' | '综艺' | '评审' | '游戏' | '通用保真')}
-                    >
-                      {CHENZE_COLUMNS.map((item) => (
-                        <option key={item.title} value={item.id}>{item.title}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    单条时长上限（秒）
-                    <input
-                      value={chenzeLimit}
-                      onChange={(event) => setChenzeLimit(event.target.value)}
-                      inputMode="decimal"
-                      placeholder="不填则用本次成片上限"
-                    />
-                  </label>
-                </div>
-              </>
-            )}
-          </div>
-          <div className="studio-layouts" role="radiogroup" aria-label="原片字幕">
-            {CAPTION_SOURCES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="radio"
-                aria-checked={sourceCaptions === item.id}
-                className={`studio-layout ${sourceCaptions === item.id ? 'is-on' : ''}`}
-                onClick={() => setSourceCaptions(item.id)}
-              >
-                <strong>{item.title}</strong>
-                <span>{item.detail}</span>
-              </button>
-            ))}
-          </div>
-          <p className="studio-fine">
-            原片字幕和文字效果是分开的。选「原片已有字幕」或「还不确定」时，即使文字效果关闭，也不会把转写再烧一遍。不会擦掉原画面里的字，也没有自动识别画面字幕。
-          </p>
-          <div className="studio-chenze">
-            <div className="studio-chenze-row">
-              <Switch checked={textEnhance} onChange={setTextEnhance} label="使用文字与轻效果" />
-              <div>
-                <strong>文字与轻效果</strong>
-                <p className="studio-fine">可选，默认关闭。关闭后不加成片样式。口播字幕烧不烧，由上面的原片字幕选择决定。这些是通用效果，不是已验收的陈泽风格。</p>
+            </fieldset>
+            {layout === 'original' && <p className="studio-fine">横屏保持横屏，竖屏保持竖屏；不会强制裁成 9:16。</p>}
+            <fieldset className="field-set">
+              <legend>原片字幕</legend>
+              <div className="choice-grid is-captions" role="radiogroup" aria-label="原片字幕">
+                {CAPTION_SOURCES.map((item) => (
+                  <button key={item.id} type="button" role="radio" aria-checked={sourceCaptions === item.id} className={`choice-card ${sourceCaptions === item.id ? 'is-on' : ''}`} onClick={() => setSourceCaptions(item.id)}>
+                    <strong>{item.title}</strong><span>{item.detail}</span>
+                  </button>
+                ))}
               </div>
-            </div>
-            {textEnhance && (
-              <>
-                <p className="studio-fine">
-                  {sourceCaptions === 'transcribe'
-                    ? '口播字幕会按所选样式烧进画面，烧进去之后仍要核对。'
-                    : '当前选择不会另烧口播字幕。这里的样式只作用于旁注。'}
-                  旁注是你加的说明，不是原话。原声会保留，这里不加音乐或音效。
-                </p>
-                <div className="studio-chenze-fields">
-                  <label>
-                    字幕样式
-                    <select value={textStyle} onChange={(event) => setTextStyle(event.target.value as TextEnhanceOptions['style'])}>
-                      <option value="outline">白字描边</option>
-                      <option value="yellow">黄字描边</option>
-                      <option value="plain">纯白</option>
-                    </select>
-                  </label>
-                  <label>
-                    字的动效
-                    <select value={textMotion} onChange={(event) => setTextMotion(event.target.value as TextEnhanceOptions['emphasis'])}>
-                      <option value="none">不动</option>
-                      <option value="fade">淡入淡出</option>
-                      <option value="pop">轻微弹出</option>
-                    </select>
-                  </label>
-                  <label>
-                    画面
-                    <select value={textFade ? 'yes' : 'no'} onChange={(event) => setTextFade(event.target.value === 'yes')}>
-                      <option value="no">不淡化</option>
-                      <option value="yes">开头结尾淡入淡出</option>
-                    </select>
-                  </label>
-                  <label className="studio-chenze-wide">
-                    旁注（编辑说明，不是原话）
-                    <input value={titleNote} maxLength={40} onChange={(event) => setTitleNote(event.target.value)} placeholder="例如：只保留观点，不代表原片结论" />
-                  </label>
-                </div>
-              </>
-            )}
+            </fieldset>
+            <p className="studio-fine">不会擦除原画面已有字幕。「还不确定」只生成转写草稿，不额外烧录。</p>
+          </section>
+
+          <section className="form-section" aria-labelledby="advanced-request">
+            <div className="form-section-head"><span>03</span><div><h3 id="advanced-request">高级选项</h3><p>默认关闭，不影响基础智能剪辑。</p></div></div>
+            <details className="form-disclosure">
+              <summary><span>陈泽剪辑方式</span><small>{chenzeStyle ? '已启用' : '可选'}</small></summary>
+              <div className="form-disclosure-body">
+                <div className="studio-chenze-row"><Switch checked={chenzeStyle} onChange={setChenzeStyle} label="使用陈泽剪辑方式" /><div><strong>启用陈泽剪辑方式</strong><p className="studio-fine">自动识别事件单元并挑选候选。账号信息需与已核本人账号一致。</p></div></div>
+                {chenzeStyle && (
+                  <>
+                    <p className="studio-fine">个人风格知识包尚未人工验收；同名或转载账号不会当成本人。</p>
+                    <div className="studio-chenze-fields">
+                      <label>展示名<input value={chenzeName} onChange={(event) => setChenzeName(event.target.value)} placeholder="陈泽-" autoComplete="off" /></label>
+                      <label>抖音号<input value={chenzeId} onChange={(event) => setChenzeId(event.target.value)} placeholder="9896719." autoComplete="off" /></label>
+                      <label className="studio-chenze-wide">本人主页<input value={chenzeHome} onChange={(event) => setChenzeHome(event.target.value)} placeholder="已核本人主页链接" autoComplete="off" /></label>
+                      <label>栏目<select value={chenzeColumn} onChange={(event) => setChenzeColumn(event.target.value as '' | '综艺' | '评审' | '游戏' | '通用保真')}>{CHENZE_COLUMNS.map((item) => <option key={item.title} value={item.id}>{item.title}</option>)}</select></label>
+                      <label>单条时长上限（秒）<input value={chenzeLimit} onChange={(event) => setChenzeLimit(event.target.value)} inputMode="decimal" placeholder="不填则用本次成片上限" /></label>
+                    </div>
+                  </>
+                )}
+              </div>
+            </details>
+
+            <details className="form-disclosure">
+              <summary><span>文字与轻效果</span><small>{textEnhance ? '已启用' : '可选'}</small></summary>
+              <div className="form-disclosure-body">
+                <div className="studio-chenze-row"><Switch checked={textEnhance} onChange={setTextEnhance} label="使用文字与轻效果" /><div><strong>启用文字与轻效果</strong><p className="studio-fine">通用字幕和旁注样式，不代表已验收的陈泽风格。</p></div></div>
+                {textEnhance && (
+                  <>
+                    <p className="studio-fine">{sourceCaptions === 'transcribe' ? '转写口播字幕会按所选样式烧录，请核对成片。' : '当前不另烧口播字幕，这里的样式只作用于旁注。'} 原声会保留。</p>
+                    <div className="studio-chenze-fields">
+                      <label>字幕样式<select value={textStyle} onChange={(event) => setTextStyle(event.target.value as TextEnhanceOptions['style'])}><option value="outline">白字描边</option><option value="yellow">黄字描边</option><option value="plain">纯白</option></select></label>
+                      <label>字的动效<select value={textMotion} onChange={(event) => setTextMotion(event.target.value as TextEnhanceOptions['emphasis'])}><option value="none">不动</option><option value="fade">淡入淡出</option><option value="pop">轻微弹出</option></select></label>
+                      <label>画面<select value={textFade ? 'yes' : 'no'} onChange={(event) => setTextFade(event.target.value === 'yes')}><option value="no">不淡化</option><option value="yes">开头结尾淡入淡出</option></select></label>
+                      <label className="studio-chenze-wide">旁注（编辑说明，不是原话）<input value={titleNote} maxLength={40} onChange={(event) => setTitleNote(event.target.value)} placeholder="例如：只保留观点，不代表原片结论" /></label>
+                    </div>
+                  </>
+                )}
+              </div>
+            </details>
+          </section>
+
+          <div className="edit-submit">
+            <div className="edit-submit-copy"><strong>{selected ? selected.title : '尚未选择原片'}</strong><span>{LAYOUTS.find((item) => item.id === layout)?.title} · 最长 {maxSeconds || '—'} 秒</span></div>
+            <Button variant="primary" type="submit" loading={starting} disabled={!selectedVideoId} className="w-full sm:w-auto">生成抖音短视频</Button>
+            <p>最多约 10 条。转写在本机进行，不会自动发布。</p>
           </div>
-          <button className="studio-cta" type="submit" disabled={starting || !selectedVideoId} aria-busy={starting}>
-            {starting ? '正在提交…' : '生成抖音短视频'}
-          </button>
-          <p className="studio-fine">
-            最多大约 10 条，先出更值得发的。转写在本机按需进行。不会登录抖音，也不会自动发布。
-          </p>
         </form>
         </div>
       )}

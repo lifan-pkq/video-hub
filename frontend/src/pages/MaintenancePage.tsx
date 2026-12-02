@@ -25,6 +25,7 @@ import {
   Alert,
   Button,
   Input,
+  PageHeader,
   Panel,
   Progress,
   Select,
@@ -32,7 +33,6 @@ import {
   confirmDialog,
   toast,
 } from '../ui'
-import { WorkbenchLayout } from '../components/WorkbenchLayout'
 
 const INTERVALS = [
   { value: '6', label: '每 6 小时' },
@@ -163,27 +163,19 @@ export default function MaintenancePage() {
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
 
   return (
-    <WorkbenchLayout
-      title="系统维护"
-      subtitle="查看存储占用，清理日志和临时文件，或设置定时自动清理。"
-      extra={<Button variant="ghost" icon={<ArrowClockwise size={15} />} loading={loading} onClick={() => void load()}>刷新</Button>}
-      listLabel="分组"
-      list={(
-        <div className="stage-stack">
-          {[
-            ['maint-status', '运行状态'],
-            ['maint-storage', '存储占用'],
-            ['maint-clean', '一键清理'],
-            ['maint-schedule', '定时清理'],
-            ['maint-last', '上次结果'],
-          ].map(([id, label]) => (
-            <button key={id} type="button" className="stage-clip" onClick={() => jump(id)}>
-              <span className="stage-clip-text"><strong>{label}</strong></span>
-            </button>
-          ))}
-        </div>
-      )}
-      canvas={!status && loading ? (
+    <div>
+      <PageHeader title="系统维护" desc="查看存储占用，清理日志和临时文件，或设置定时自动清理。" extra={<Button variant="ghost" icon={<ArrowClockwise size={15} />} loading={loading} onClick={() => void load()}>刷新状态</Button>} />
+      <div className="filter-bar">
+        {[
+          ['maint-status', '运行状态'],
+          ['maint-storage', '存储占用'],
+          ['maint-clean', '一键清理'],
+          ['maint-schedule', '定时清理'],
+          ['maint-last', '上次结果'],
+        ].map(([id, label]) => <button key={id} type="button" className="rounded-lg px-3 py-2 text-xs text-ink-3 hover:bg-fill hover:text-ink-1" onClick={() => jump(id)}>{label}</button>)}
+        <span className="ml-auto text-xs text-ink-4">内存 {system?.memory.percent != null ? `${system.memory.percent}%` : '未知'} · 磁盘剩余 {system?.disk.free_gb != null ? `${system.disk.free_gb} GB` : '未知'}</span>
+      </div>
+      {!status && loading ? (
         <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2, 3].map((item) => <div key={item} className="vh-card h-32 p-5 skeleton" />)}
         </div>
@@ -343,14 +335,6 @@ export default function MaintenancePage() {
           )}
         </div>
       )}
-      side={(
-        <div className="stage-stack">
-          <p className="studio-fine">内存 {system?.memory.percent != null ? `${system.memory.percent}%` : '未知'} · 磁盘剩余 {system?.disk.free_gb != null ? `${system.disk.free_gb} GB` : '未知'}</p>
-          <p className="studio-fine">下次清理：{settings?.next_run_at || '未启用'}</p>
-          <p className="studio-fine">左侧分组会滚到中间对应的一块。清空视频仍在「一键清理」里，不会自动执行。</p>
-          <Button variant="ghost" icon={<ArrowClockwise size={15} />} loading={loading} onClick={() => void load()}>刷新状态</Button>
-        </div>
-      )}
-    />
+    </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle, Info, Warning, XCircle } from '@phosphor-icons/react'
+import { CheckCircle, Info, Warning, X, XCircle } from '@phosphor-icons/react'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -40,7 +40,7 @@ export function ToastHost() {
       const timer = window.setTimeout(() => {
         timers.delete(timer)
         setItems((prev) => prev.filter((t) => t.id !== item.id))
-      }, 3000)
+      }, type === 'error' ? 8000 : 3500)
       timers.add(timer)
     }
     return () => {
@@ -66,6 +66,14 @@ export function ToastHost() {
           >
             <Icon size={16} weight="fill" className={META[t.type].cls} />
             <span className="break-all">{t.text}</span>
+            <button
+              type="button"
+              aria-label="关闭提示"
+              className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-4 hover:bg-fill hover:text-ink-1"
+              onClick={() => setItems((prev) => prev.filter((item) => item.id !== t.id))}
+            >
+              <X size={13} />
+            </button>
           </div>
         )
       })}

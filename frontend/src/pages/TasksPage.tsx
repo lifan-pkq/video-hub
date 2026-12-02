@@ -11,7 +11,8 @@ import {
   type TaskSummary,
 } from '../api'
 import { useEvents, type EventMsg } from '../events'
-import { Button, EmptyState, PageHeader, Segment, confirmDialog, toast } from '../ui'
+import { Button, EmptyState, Segment, confirmDialog, toast } from '../ui'
+import { WorkbenchLayout } from '../components/WorkbenchLayout'
 import RequestState from '../ui/RequestState'
 import TasksCard, { TaskRowSkeleton } from '../components/TasksCard'
 
@@ -213,76 +214,80 @@ export default function TasksPage() {
   }, [tasks])
 
   const filtered = tasks.filter((t) => matchFilter(t, filter))
+  const filteredKey = filtered.map((task) => task.id).join('|')
+  useEffect(() => {
+    const ids = filteredKey ? filteredKey.split('|') : []
+    if (!ids.length) return
+    if (!expandedId || !ids.includes(expandedId)) setExpandedId(ids[0])
+  }, [filteredKey, expandedId])
+  const selected = filtered.find((task) => task.id === expandedId) || null
 
   return (
-    <div>
-      <PageHeader title="任务中心" desc="下载、剪辑和导出的进度。失败时会带上原因和下一步。" />
-      <RequestState error={loadError} hasData={hasData} loading={loading} onRetry={() => { setLoading(true); void fetchTasks().then((list) => { setTasks(list); setHasData(true); setLoadError(null) }).catch((error) => setLoadError(errorMessage(error))).finally(() => setLoading(false)) }} className="mb-4" />
-
-      {/* 分组筛选 Tab */}
-      <div className="vh-filter-bar mb-4 overflow-x-auto">
-        <Segment
-          value={filter}
-          onChange={(v) => setFilter(v as Filter)}
-          options={FILTERS.map((f) => ({
-            value: f.key,
-            label: (
-              <>
-                {f.label} <span className="tnum text-xs">{counts[f.key]}</span>
-              </>
-            ),
-          }))}
-          className="min-w-[320px] sm:w-[420px]"
-        />
-      </div>
-
-      {loading && !hasData ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="vh-card p-4">
-              <TaskRowSkeleton />
-            </div>
-          ))}
-        </div>
-      ) : !hasData ? null : tasks.length === 0 ? (
-        <div className="vh-card">
-          <EmptyState
-            icon={<ClockCounterClockwise size={26} />}
-            title="暂无任务"
-            desc="下载或剪辑开始后，任务会实时出现在这里"
-            action={
-              <Link to="/download">
-                <Button variant="primary" icon={<DownloadSimple size={15} />}>
-                  去下载
-                </Button>
-              </Link>
-            }
+    <WorkbenchLayout
+      title="任务中心"
+      subtitle="下载、剪辑和导出的进度。失败时会带上原因和下一步。"
+      listLabel="任务"
+      listCount={filtered.length}
+      banner={<RequestState error={loadError} hasData={hasData} loading={loading} onRetry={() => { setLoading(true); void fetchTasks().then((list) => { setTasks(list); setHasData(true); setLoadError(null) }).catch((error) => setLoadError(errorMessage(error))).finally(() => setLoading(false)) }} />}
+      list={(
+        <div className="stage-stack">
+          <Segment
+            value={filter}
+            onChange={(value) => setFilter(value as Filter)}
+            options={FILTERS.map((item) => ({
+              value: item.key,
+              label: <>{item.label} <span className="tnum text-xs">{counts[item.key]}</span></>,
+            }))}
           />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="vh-card">
-          <EmptyState title="该分组暂无任务" desc="切换到其他分组看看" />
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((t, i) => (
-            <div key={t.id} className="enter-item" style={{ animationDelay: `${Math.min(i * 40, 300)}ms` }}>
-              <TasksCard
-                task={t}
-                now={now}
-                expanded={expandedId === t.id}
-                detail={expandedId === t.id ? detail : null}
-                cancelling={cancellingId === t.id}
-                onToggle={toggle}
-                onOpen={openTask}
-                onCancel={handleCancel}
-                onRetry={handleRetry}
-                retrying={retryingId === t.id}
-              />
-            </div>
+          {loading && !hasData ? <p className="studio-empty">正在读取</p> : filtered.length === 0 ? (
+            <p className="studio-empty">{tasks.length === 0 ? '还没有任务' : '这个分组是空的'}</p>
+          ) : filtered.map((task) => (
+            <button key={task.id} type="button" className={`stage-clip ${task.id === selected?.id ? 'is-on' : ''}`} onClick={() => setExpandedId(task.id)}>
+              <span className="stage-clip-text">
+                <strong>{task.title}</strong>
+                <em>{task.status} · {Math.round(task.progress)}%</em>
+              </span>
+            </button>
           ))}
         </div>
       )}
-    </div>
+      canvas={selected ? (
+        <TasksCard
+          task={selected}
+          now={now}
+          expanded
+          detail={detail}
+          cancelling={cancellingId === selected.id}
+          onToggle={toggle}
+          onOpen={openTask}
+          onCancel={handleCancel}
+          onRetry={handleRetry}
+          retrying={retryingId === selected.id}
+        />
+      ) : loading && !hasData ? (
+        <div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="vh-card p-4"><TaskRowSkeleton /></div>)}</div>
+      ) : (
+        <EmptyState
+          icon={<ClockCounterClockwise size={26} />}
+          title={tasks.length === 0 ? '暂无任务' : '该分组暂无任务'}
+          desc={tasks.length === 0 ? '下载或剪辑开始后，任务会实时出现在这里' : '切换到其他分组看看'}
+          action={tasks.length === 0 ? <Link to="/download"><Button variant="primary" icon={<DownloadSimple size={15} />}>去下载</Button></Link> : undefined}
+        />
+      )}
+      side={selected ? (
+        <div className="stage-stack">
+          <p className="studio-fine">日志和进度在中间。取消、重试也在任务卡片上。</p>
+          <Button variant="primary" onClick={() => openTask(selected)}>打开对应页面</Button>
+          {(selected.status === 'pending' || selected.status === 'running') && (
+            <Button variant="ghost" loading={cancellingId === selected.id} onClick={() => void handleCancel(selected)}>取消任务</Button>
+          )}
+          {!['pending', 'running'].includes(selected.status) && (selected.status === 'failed' || selected.status === 'cancelled') && (selected.type === 'download' || selected.kind === 'edit.douyin' || selected.kind === 'motion') && (
+            <Button variant="ghost" loading={retryingId === selected.id} onClick={() => void handleRetry(selected)}>重试</Button>
+          )}
+        </div>
+      ) : (
+        <p className="studio-empty">选中一条任务后，可以打开它对应的页面。</p>
+      )}
+    />
   )
 }

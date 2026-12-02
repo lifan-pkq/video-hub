@@ -19,6 +19,7 @@ import {
 } from '../api'
 import { clock, historyLabel, previewAspect, taskSourceTitle } from '../features/edit/studio'
 import { Switch, toast } from '../ui'
+import { SourcePlayer, WorkbenchLayout } from '../components/WorkbenchLayout'
 
 const LAYOUTS: Array<{ id: DouyinLayout; title: string; detail: string }> = [
   { id: 'interview', title: '访谈式', detail: '跟着说话人裁成 9:16' },
@@ -186,36 +187,24 @@ export default function EditPage() {
   }
 
   return (
-    <div className="studio">
-      <header className="studio-hero">
-        <p className="studio-kicker">一键出片</p>
-        <h1 className="studio-title">一条长片，<br />一组抖音短视频。</h1>
-        <p className="studio-lead">
-          从素材库选访谈、直播回放或口播。转写、选段、渲染，交出竖屏成片、封面和文案。发布你自己来。
-        </p>
-      </header>
-
-      {loadError && <p className="studio-error">{loadError}</p>}
-
-      <section className="studio-board" aria-label="选择原片并生成">
-        <div className="studio-source">
-          <div className="studio-reel-head">
-            <div>
-              <h2>原片</h2>
-              <p>素材库 · {videos.length}</p>
-            </div>
-            {videos.length > 0 && (
-              <input
-                className="studio-search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索标题"
-                aria-label="搜索原片"
-                type="search"
-              />
-            )}
-          </div>
-
+    <WorkbenchLayout
+      title="智能剪辑"
+      subtitle="从素材库选访谈、直播回放或口播。转写、选段、渲染，交出竖屏成片、封面和文案。发布你自己来。"
+      listLabel="原片"
+      listCount={videos.length}
+      banner={loadError ? <p className="studio-error">{loadError}</p> : null}
+      list={(
+        <div className="stage-stack">
+          {videos.length > 0 && (
+            <input
+              className="studio-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="搜索标题"
+              aria-label="搜索原片"
+              type="search"
+            />
+          )}
           {videos.length === 0 ? (
             <div className="studio-empty">
               <p>库里还没有原片。</p>
@@ -228,7 +217,7 @@ export default function EditPage() {
           ) : visible.length === 0 ? (
             <p className="studio-empty">没有标题匹配的原片。</p>
           ) : (
-            <div className="studio-reel" role="listbox" aria-label="素材库原片">
+            <div role="listbox" aria-label="素材库原片">
               {visible.map((video) => {
                 const on = video.id === selectedVideoId
                 return (
@@ -237,21 +226,30 @@ export default function EditPage() {
                     type="button"
                     role="option"
                     aria-selected={on}
-                    className={`studio-frame ${on ? 'is-on' : ''}`}
+                    className={`stage-clip ${on ? 'is-on' : ''}`}
                     onClick={() => setSelectedVideoId(video.id)}
                   >
-                    <span className="studio-still">
+                    <span className="stage-thumb is-native">
                       {video.cover_url ? <img src={video.cover_url} alt="" /> : <b>{video.title.slice(0, 1)}</b>}
-                      <i className="tnum">{clock(video.duration)}</i>
                     </span>
-                    <strong>{video.title}</strong>
+                    <span className="stage-clip-text">
+                      <strong>{video.title}</strong>
+                      <em className="tnum">{clock(video.duration)}</em>
+                    </span>
                   </button>
                 )
               })}
             </div>
           )}
         </div>
-
+      )}
+      canvas={(
+        <div className="stage-stack">
+          {selected?.file_url ? (
+            <SourcePlayer src={selected.file_url} poster={selected.cover_url} width={selected.width} height={selected.height} />
+          ) : (
+            <p className="studio-empty">先从左侧选一条原片，画面会显示在这里。</p>
+          )}
         <form
           className="studio-compose"
           onSubmit={(event) => {
@@ -259,13 +257,6 @@ export default function EditPage() {
             void startProduce()
           }}
         >
-          <div className="studio-feature" aria-hidden="true">
-            {selected?.cover_url
-              ? <img src={selected.cover_url} alt="" />
-              : selected
-                ? <b>{selected.title.slice(0, 1)}</b>
-                : null}
-          </div>
           <div className="studio-picked">
             <h2>{selected ? selected.title : '先选一条原片'}</h2>
             {selected && <span className="tnum">{clock(selected.duration)}</span>}
@@ -436,50 +427,46 @@ export default function EditPage() {
             最多大约 10 条，先出更值得发的。转写在本机按需进行。不会登录抖音，也不会自动发布。
           </p>
         </form>
-      </section>
-
-      <section className="studio-history" aria-label="出片记录">
-        <div className="studio-reel-head">
-          <div>
-            <h2>出片记录</h2>
-            <p>{tasks.length ? `${tasks.length} 次` : '还没有成片'}</p>
-          </div>
         </div>
-        {tasks.length === 0 ? (
-          <p className="studio-empty">选好原片，点一次生成。完成后可以在这里回来看。</p>
-        ) : (
-          <div className="studio-reel studio-reel-tall">
-            {tasks.map((task) => {
-              const coverShort = task.result?.shorts?.find((short) => short.cover_url)
-              const cover = coverShort?.cover_url
-              const running = task.status === 'pending' || task.status === 'running'
-              const title = taskSourceTitle(task, videos)
-              const nativeHistory = task.input?.layout === 'original' || task.result?.layout === 'original'
-              const historyRatio = nativeHistory
-                ? previewAspect(coverShort?.width, coverShort?.height)
-                : undefined
-              return (
-                <article key={task.id} className="studio-memory">
-                  <button type="button" className="studio-frame" onClick={() => navigate(editTaskPath(task))}>
-                    <span
-                      className={`studio-still ${nativeHistory ? 'studio-still-native' : 'studio-still-tall'} ${running ? 'is-live' : ''}`}
-                      style={historyRatio ? { aspectRatio: historyRatio } : undefined}
-                    >
-                      {cover ? <img src={cover} alt="" /> : <b className="tnum">{Math.round(task.progress || 0)}</b>}
-                      <i>{historyLabel(task)}</i>
-                    </span>
-                    <strong>{title}</strong>
-                    <em>{formatRelative(task.created_at)}</em>
-                  </button>
-                  {running && (
-                    <button type="button" className="studio-quiet" onClick={() => void cancel(task.id)}>取消</button>
-                  )}
-                </article>
-              )
-            })}
-          </div>
-        )}
-      </section>
-    </div>
+      )}
+      side={(
+        <div className="stage-stack">
+          <div className="stage-list-head"><span>出片记录</span><b className="tnum">{tasks.length}</b></div>
+          {tasks.length === 0 ? (
+            <p className="studio-empty">选好原片，点一次生成。完成后可以在这里回来看。</p>
+          ) : (
+            <div role="listbox" aria-label="出片记录">
+              {tasks.map((task) => {
+                const coverShort = task.result?.shorts?.find((short) => short.cover_url)
+                const cover = coverShort?.cover_url
+                const running = task.status === 'pending' || task.status === 'running'
+                const title = taskSourceTitle(task, videos)
+                const nativeHistory = task.input?.layout === 'original' || task.result?.layout === 'original'
+                const historyRatio = nativeHistory ? previewAspect(coverShort?.width, coverShort?.height) : undefined
+                return (
+                  <div key={task.id}>
+                    <Link to={editTaskPath(task)} className="stage-clip">
+                      <span
+                        className={`stage-thumb ${nativeHistory ? 'is-native' : 'is-tall'}`}
+                        style={historyRatio ? { aspectRatio: historyRatio } : undefined}
+                      >
+                        {cover ? <img src={cover} alt="" /> : <b className="tnum">{Math.round(task.progress || 0)}</b>}
+                      </span>
+                      <span className="stage-clip-text">
+                        <strong>{title}</strong>
+                        <em>{historyLabel(task)} · {formatRelative(task.created_at)}</em>
+                      </span>
+                    </Link>
+                    {running && (
+                      <button type="button" className="studio-quiet" onClick={() => void cancel(task.id)}>取消</button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    />
   )
 }

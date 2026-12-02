@@ -22,7 +22,9 @@ import {
   copyBlock,
   downloadFile,
   framingLabel,
+  isOriginalFrame,
   layoutName,
+  previewAspect,
   studioStepFill,
   studioStepIndex,
   taskSourceTitle,
@@ -317,6 +319,11 @@ export default function DouyinProducePage() {
   const active = shorts.find((short) => short.index === picked) || shorts[0] || null
   const step = studioStepIndex(job?.stage, job?.status)
   const layout = active?.layout || job?.result?.layout || job?.input?.layout
+  const nativePreview = isOriginalFrame(active) || layout === 'original'
+  const activeRatio = nativePreview ? previewAspect(active?.width, active?.height) : undefined
+  const widePreview = Boolean(
+    nativePreview && active?.width && active?.height && active.width > active.height,
+  )
   const sourceTitle = job
     ? taskSourceTitle({ title: job.label, input: job.input, result: job.result }, videos)
     : '成片'
@@ -491,7 +498,10 @@ export default function DouyinProducePage() {
                   className={`studio-frame ${on ? 'is-on' : ''}`}
                   onClick={() => setPicked(short.index)}
                 >
-                  <span className="studio-still studio-still-tall">
+                  <span
+                    className={`studio-still ${isOriginalFrame(short) ? 'studio-still-native' : 'studio-still-tall'}`}
+                    style={isOriginalFrame(short) ? { aspectRatio: previewAspect(short.width, short.height) } : undefined}
+                  >
                     {short.cover_url ? <img src={short.cover_url} alt="" /> : <b>{short.index}</b>}
                     <i className="tnum">{clock(short.duration || short.end - short.start)}</i>
                     {typeof short.score === 'number' && short.score > 0 && <em className="tnum">{short.score}</em>}
@@ -502,9 +512,9 @@ export default function DouyinProducePage() {
             })}
           </div>
 
-          <div className="studio-watch">
-            <div className="studio-phone">
-              <div className="studio-screen-glass">
+          <div className={`studio-watch${nativePreview ? ' is-native' : ''}${widePreview ? ' is-wide' : ''}`}>
+            <div className={nativePreview ? `studio-player${widePreview ? ' is-wide' : ''}` : 'studio-phone'}>
+              <div className="studio-screen-glass" style={activeRatio ? { aspectRatio: activeRatio } : undefined}>
                 {active.file_url ? (
                   <video
                     key={active.index}

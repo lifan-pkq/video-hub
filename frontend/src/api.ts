@@ -560,6 +560,8 @@ export interface DouyinShort {
   score?: number | null
   layout?: string
   framing?: string
+  width?: number
+  height?: number
   captions_burned?: boolean
   file_url: string
   cover_url?: string
@@ -711,7 +713,7 @@ export async function cancelJob(id: string): Promise<EditJob> {
   }
 }
 
-export type DouyinLayout = 'interview' | 'podcast'
+export type DouyinLayout = 'interview' | 'podcast' | 'original'
 
 export async function startDouyinProduce(
   videoId: number,

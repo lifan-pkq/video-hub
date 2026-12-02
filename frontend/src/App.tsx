@@ -1,10 +1,13 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { ClockCounterClockwise, List, MagnifyingGlass, Video, X } from '@phosphor-icons/react'
 import { useTheme } from './theme'
+import { MOBILE_NAV, NAV_GROUPS, NAV_ITEMS } from './nav'
 import { ConfirmHost, ToastHost } from './ui'
+import ThemeToggle from './components/ThemeToggle'
 import CommandPalette from './components/CommandPalette'
 import TaskFocusBanner from './components/TaskFocusBanner'
-import { ModuleRail, isWorkbenchPath } from './components/WorkbenchLayout'
+import { isResultPath, isWorkbenchPath } from './components/WorkbenchLayout'
 import { TaskCenterProvider, useTaskCenter } from './context/TaskCenter'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
@@ -37,11 +40,18 @@ function AppContent() {
   useTheme()
   const { runningTasks } = useTaskCenter()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
-  // 业务页共用三栏工作台，不再渲染旧的全站侧栏、顶栏和移动端底栏。
-  // 智能剪辑结果页仍用自己的三栏和原片比例；模块切换放在工作台顶上的一条里。
-  // 404 保持简单，不套三栏。
+  // 结果页（智能剪辑成片、旧时间线、AI 短剧项目）全屏三栏，不显示全站导航。
+  // 列表、概览、导入、下载、录制、设置和出片向导仍用侧栏、顶栏和移动端底栏。
+  const hideSiteNav = isResultPath(location.pathname)
   const stage = isWorkbenchPath(location.pathname)
+  const activeItem = NAV_ITEMS.find((item) => item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))
+  const headerLabel = location.pathname.startsWith('/library/import')
+    ? '导入素材'
+    : location.pathname.startsWith('/library')
+      ? '视频素材库'
+      : (activeItem?.label ?? '页面未找到')
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -56,15 +66,51 @@ function AppContent() {
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
+    setMoreOpen(false)
   }, [location.pathname])
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${hideSiteNav ? '' : ' with-chrome'}`}>
       <a href="#main" className="skip-link">跳到主内容</a>
+      {!hideSiteNav && <aside className="sidebar">
+        <NavLink to="/" className="sidebar-brand" aria-label="Video Hub 工作台概览">
+          <span className="brand-mark"><Video size={19} weight="fill" /></span>
+          <span><strong>Video Hub</strong><small>视频创作工作台</small></span>
+        </NavLink>
+        <button className="sidebar-search" type="button" onClick={() => setPaletteOpen(true)}>
+          <MagnifyingGlass size={16} /><span>搜索与跳转</span><kbd>⌘ K</kbd>
+        </button>
+        <nav className="sidebar-nav" aria-label="主导航">
+          {NAV_GROUPS.map((group) => (
+            <div className="nav-group" key={group}>
+              <p>{group}</p>
+              {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                const Icon = item.icon
+                return <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}>
+                  <Icon size={18} /><span>{item.label}</span>
+                  {item.to === '/tasks' && runningTasks > 0 && <b className="tnum">{runningTasks}</b>}
+                </NavLink>
+              })}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer"><span className="status-dot" />本地数据 · 私密工作区</div>
+      </aside>}
+
       <div className="workspace">
+        {!hideSiteNav && <header className="workspace-header">
+          <NavLink to="/" className="mobile-brand" aria-label="工作台概览"><span className="brand-mark"><Video size={17} weight="fill" /></span><strong>Video Hub</strong></NavLink>
+          <div className="header-context"><span>工作区</span><i>/</i><strong>{headerLabel}</strong></div>
+          <div className="header-actions">
+            <button className="header-search" type="button" onClick={() => setPaletteOpen(true)}><MagnifyingGlass size={17} /><span>搜索素材或页面</span><kbd>⌘ K</kbd></button>
+            <button className="icon-button mobile-search" type="button" aria-label="搜索" onClick={() => setPaletteOpen(true)}><MagnifyingGlass size={18} /></button>
+            <NavLink to="/tasks" className="icon-button task-button" aria-label={`任务中心，${runningTasks} 个进行中`}><ClockCounterClockwise size={18} />{runningTasks > 0 && <b>{runningTasks}</b>}</NavLink>
+            <ThemeToggle />
+          </div>
+        </header>}
+
         <main id="main" ref={mainRef} className={`workspace-main${stage ? '' : ' workspace-simple'}`} tabIndex={-1}>
           <div key={location.pathname} className={`page-in page-container${stage ? ' page-stage' : ''}`}>
-            {stage && <ModuleRail runningTasks={runningTasks} onSearch={() => setPaletteOpen(true)} />}
             <Suspense fallback={<PageLoader />}>
               <Routes location={location}>
                 <Route path="/" element={<DashboardPage />} />
@@ -98,6 +144,20 @@ function AppContent() {
         </main>
       </div>
 
+      {!hideSiteNav && <nav className="dock" aria-label="移动端主导航">
+        {MOBILE_NAV.map((item) => {
+          const Icon = item.icon
+          return <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `dock-item ${isActive ? 'active' : ''}`}><Icon size={20} /><span>{item.shortLabel}</span></NavLink>
+        })}
+        <button type="button" className={`dock-item ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen(true)} aria-label="更多页面"><List size={20} /><span>更多</span></button>
+      </nav>}
+
+      {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
+        <section className="mobile-more" role="dialog" aria-modal="true" aria-label="更多页面" onClick={(event) => event.stopPropagation()}>
+          <header><div><p className="eyebrow">WORKSPACE</p><h2>前往其他页面</h2></div><button className="icon-button" onClick={() => setMoreOpen(false)} aria-label="关闭"><X size={20} /></button></header>
+          <div className="mobile-more-grid">{NAV_ITEMS.map((item) => { const Icon = item.icon; return <NavLink key={item.to} to={item.to} end={item.to === '/'}><Icon size={21} /><span>{item.label}</span>{item.to === '/tasks' && runningTasks > 0 && <b>{runningTasks}</b>}</NavLink> })}</div>
+        </section>
+      </div>}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <TaskFocusBanner />
       <ToastHost /><ConfirmHost />

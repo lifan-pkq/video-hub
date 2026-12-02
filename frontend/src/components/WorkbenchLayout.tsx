@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, ClockCounterClockwise, MagnifyingGlass, Video } from '@phosphor-icons/react'
-import { NAV_ITEMS } from '../nav'
+import { Link } from 'react-router-dom'
+import { ArrowLeft } from '@phosphor-icons/react'
 import { previewAspect } from '../features/edit/studio'
-import ThemeToggle from './ThemeToggle'
 
 const WORKBENCH_PATHS = new Set([
   '/',
@@ -35,51 +33,15 @@ export function isWorkbenchPath(pathname: string) {
   return false
 }
 
-function moduleActive(pathname: string, to: string) {
-  if (to === '/') return pathname === '/'
-  if (to === '/videos') return pathname === '/videos' || pathname.startsWith('/library')
-  if (to === '/settings/system') return pathname === '/settings/system' || pathname === '/maintenance'
-  return pathname === to || pathname.startsWith(`${to}/`)
-}
-
-export function ModuleRail({ runningTasks, onSearch }: { runningTasks: number; onSearch: () => void }) {
-  const { pathname } = useLocation()
-  return (
-    <div className="module-rail">
-      <Link to="/" className="module-brand" aria-label="Video Hub 工作台概览">
-        <span className="brand-mark"><Video size={15} weight="fill" /></span>
-        <strong>Video Hub</strong>
-      </Link>
-      <nav className="module-scroll" aria-label="模块">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          const on = moduleActive(pathname, item.to)
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={`module-link ${on ? 'active' : ''}`}
-              aria-current={on ? 'page' : undefined}
-            >
-              <Icon size={14} />
-              <span>{item.shortLabel}</span>
-              {item.to === '/tasks' && runningTasks > 0 && <b className="tnum">{runningTasks}</b>}
-            </Link>
-          )
-        })}
-      </nav>
-      <div className="module-tools">
-        <button className="icon-button" type="button" aria-label="搜索与跳转" title="搜索与跳转 ⌘K" onClick={onSearch}>
-          <MagnifyingGlass size={16} />
-        </button>
-        <Link to="/tasks" className="icon-button task-button" aria-label={`任务中心，${runningTasks} 个进行中`}>
-          <ClockCounterClockwise size={16} />
-          {runningTasks > 0 && <b>{runningTasks}</b>}
-        </Link>
-        <ThemeToggle />
-      </div>
-    </div>
-  )
+/** 任务做完之后的结果页：全屏三栏，不带全站侧栏、顶栏和移动端底栏。 */
+export function isResultPath(pathname: string) {
+  // 智能剪辑结果页 /edit/douyin/:jobId。/edit 本身是出片设置，要侧栏。
+  if (/^\/edit\/douyin\/[^/]+$/.test(pathname)) return true
+  // 旧时间线结果 /edit/new、/edit/:taskId。
+  if (/^\/edit\/[^/]+$/.test(pathname)) return true
+  // AI 短剧结果页 /ai-drama/:projectId。/ai-drama 是项目列表，要侧栏。
+  if (/^\/ai-drama\/[^/]+$/.test(pathname)) return true
+  return false
 }
 
 export interface WorkbenchBack {

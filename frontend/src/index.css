@@ -2047,8 +2047,6 @@
       border-left: 0;
       border-top: 1px solid var(--border-soft);
     }
-    .module-rail { flex-wrap: wrap; }
-    .module-scroll { order: 3; flex: 1 0 100%; }
   }
 
   .stage-canvas {
@@ -2084,62 +2082,6 @@
   .stage-side .vh-card,
   .stage-list .vh-card { min-width: 0; }
 
-  .module-rail {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    margin-bottom: 10px;
-  }
-  .module-brand {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink-1);
-  }
-  .module-brand .brand-mark { width: 28px; height: 28px; border-radius: 8px; }
-  .module-brand strong {
-    font-family: Outfit, sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  }
-  .module-scroll {
-    display: flex;
-    flex: 1;
-    gap: 4px;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .module-scroll::-webkit-scrollbar { display: none; }
-  .module-link {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 5px;
-    height: 32px;
-    border-radius: 999px;
-    padding: 0 10px;
-    color: var(--ink-3);
-    font-size: 12px;
-    text-decoration: none;
-  }
-  .module-link:hover { background: var(--fill); color: var(--ink-1); }
-  .module-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .module-link b {
-    min-width: 16px;
-    border-radius: 999px;
-    background: var(--accent);
-    padding: 0 4px;
-    color: white;
-    font-size: 10px;
-    line-height: 16px;
-    text-align: center;
-  }
-  .module-tools { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
   .workspace-simple .page-container {
     display: flex;
     align-items: center;
@@ -2147,8 +2089,10 @@
     min-height: 100%;
     max-width: none;
   }
+  /* 侧栏页在窄屏还有底栏，三栏内容要停在底栏上面。结果页没有底栏。 */
   @media (max-width: 1023px) {
-    .page-container { padding-bottom: 28px; }
-    .workspace-simple .page-container { padding-bottom: 28px; }
+    .app-shell.with-chrome .page-container.page-stage {
+      padding-bottom: 92px;
+    }
   }
 }

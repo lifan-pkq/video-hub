@@ -101,7 +101,7 @@ class DouyinProduceBody(BaseModel):
     video_id: int
     instruction: str = ""
     max_clips: int = Field(default=0, ge=0, le=10)
-    layout: Literal["interview", "podcast"] = "interview"
+    layout: Literal["interview", "podcast", "original"] = "interview"
     chenze_style: bool = False
     chenze: ChenzeStyleBody | None = None
     text_enhance: TextEnhanceBody | None = None
@@ -264,7 +264,7 @@ def douyin_retry(job_id: str):
         max_clips = int(payload.get("max_clips") or 0)
     except (TypeError, ValueError):
         max_clips = 0
-    layout = payload.get("layout") if payload.get("layout") in {"interview", "podcast"} else "interview"
+    layout = payload.get("layout") if payload.get("layout") in {"interview", "podcast", "original"} else "interview"
     chenze_style = bool(payload.get("chenze_style"))
     chenze = payload.get("chenze") if isinstance(payload.get("chenze"), dict) else {}
     text_enhance = payload.get("text_enhance") if isinstance(payload.get("text_enhance"), dict) else disabled_settings()

@@ -1,5 +1,15 @@
-"""竖屏裁切和播客式铺满。只算 ffmpeg 滤镜，不读文件。"""
+"""竖屏裁切、播客式铺满，以及按原片比例缩放。只算 ffmpeg 滤镜，不读文件。"""
 from __future__ import annotations
+
+
+def normalize_layout(layout: str | None) -> str:
+    """未知版式回到访谈式，避免把现有竖屏默认改掉。"""
+    if layout == "podcast":
+        return "podcast"
+    if layout == "original":
+        return "original"
+    return "interview"
+
 
 def portrait_crop_size(src_w: int, src_h: int) -> tuple[int, int]:
     """在原画面里取一块 9:16，边长取偶数，方便 yuv420。"""
@@ -31,6 +41,36 @@ def crop_origin(src_w: int, src_h: int, crop_w: int, crop_h: int, box: dict | No
     return max(0, min(src_w - crop_w, x)), max(0, min(src_h - crop_h, y))
 
 
+def native_output_size(src_w: int, src_h: int, max_long: int) -> tuple[int, int]:
+    """按原片宽高比取偶数尺寸。最长边不超过 max_long，也不放大。"""
+    src_w = max(2, int(src_w))
+    src_h = max(2, int(src_h))
+    even_w = max(2, src_w - src_w % 2)
+    even_h = max(2, src_h - src_h % 2)
+    cap = max(2, int(max_long) // 2 * 2)
+    long_edge = max(even_w, even_h)
+    if long_edge <= cap:
+        return even_w, even_h
+    scale = cap / long_edge
+    out_w = max(2, int(even_w * scale) // 2 * 2)
+    out_h = max(2, int(even_h * scale) // 2 * 2)
+    if max(out_w, out_h) > cap:
+        if out_w >= out_h:
+            out_w = cap
+            out_h = max(2, int(even_h * cap / even_w) // 2 * 2)
+        else:
+            out_h = cap
+            out_w = max(2, int(even_w * cap / even_h) // 2 * 2)
+    return min(out_w, even_w), min(out_h, even_h)
+
+
+def output_size_for(layout: str, src_w: int, src_h: int, width: int, height: int) -> tuple[int, int]:
+    """访谈式和播客式仍用竖屏输出尺寸。原比例用原片画幅，最长边沿用这份上限。"""
+    if normalize_layout(layout) != "original":
+        return max(2, int(width) // 2 * 2), max(2, int(height) // 2 * 2)
+    return native_output_size(src_w, src_h, max(int(width), int(height)))
+
+
 def _piecewise(steps: list[tuple[float, str]], fallback: str) -> str:
     expression = steps[-1][1]
     for index in range(len(steps) - 2, -1, -1):
@@ -50,7 +90,11 @@ def vertical_filter(
 
     interview：subject（跟着说话人）或 center。
     podcast：完整画面居中，模糊背景铺满 9:16，不再按主体裁切。
+    original：整幅缩放到原片比例。out_w/out_h 的较长边是尺寸上限，不裁进 9:16。
     """
+    if layout == "original":
+        even_w, even_h = native_output_size(src_w, src_h, max(int(out_w), int(out_h)))
+        return f"scale={even_w}:{even_h}:flags=bilinear,setsar=1", "original"
     if layout == "podcast":
         even_w = max(2, int(out_w) // 2 * 2)
         even_h = max(2, int(out_h) // 2 * 2)

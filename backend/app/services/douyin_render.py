@@ -10,7 +10,14 @@ from pathlib import Path
 
 from engine.errors import EngineError
 from engine.media import ffmpeg, filter_path, probe
-from app.services.douyin_plan import build_ass, sample_times, skin_subject_box, vertical_filter
+from app.services.douyin_plan import (
+    build_ass,
+    native_output_size,
+    normalize_layout,
+    sample_times,
+    skin_subject_box,
+    vertical_filter,
+)
 from app.services.media import render_semaphore
 from app.services.text_enhance import (
     TextEnhanceError,
@@ -150,9 +157,12 @@ def render_short(
     """裁成竖屏并尽量烧上字幕。字幕滤镜失败时保留无字幕成片，由调用方记警告。
 
     layout=interview 跟着说话人裁切。layout=podcast 把完整画面居中放进 9:16，
-    背景用模糊铺满，不再跟说话人裁切。
+    背景用模糊铺满，不再跟说话人裁切。layout=original 按原片比例缩放，不裁成 9:16。
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
+    frame_layout = normalize_layout(layout)
+    if frame_layout == "original":
+        out_w, out_h = native_output_size(src_w, src_h, max(int(out_w), int(out_h)))
     duration = max(0.3, float(end) - float(start))
     font_name, font_path = caption_font()
     ass_path = dest.parent / "captions.ass"
@@ -183,11 +193,10 @@ def render_short(
     elif captions:
         ass_path.write_text(build_ass(captions, out_w, out_h, font_name), encoding="utf-8")
 
-    portrait = "podcast" if layout == "podcast" else "interview"
     fade = fade_filter(duration) if enhance_on and enhance.get("fade") else ""
 
     def graph_for(points: list[dict], with_subs: bool) -> tuple[str, str]:
-        video_filter, mode = vertical_filter(src_w, src_h, points, out_w, out_h, portrait)
+        video_filter, mode = vertical_filter(src_w, src_h, points, out_w, out_h, frame_layout)
         if fade:
             video_filter += f",{fade}"
         use_subs = with_subs and ass_path.is_file() and (prepared_cues or title_text or (captions and not enhance_on))
@@ -198,9 +207,9 @@ def render_short(
             video_filter += "[vout]"
         return video_filter, mode
 
-    attempts: list[list[dict]] = [[]] if portrait == "podcast" else [track]
+    attempts: list[list[dict]] = [[]] if frame_layout in {"podcast", "original"} else [track]
     want_subs = bool(prepared_cues or title_text or (captions and not enhance_on))
-    if portrait != "podcast":
+    if frame_layout == "interview":
         if len(track) > 1:
             attempts.append([track[len(track) // 2]])
         if track:
@@ -261,7 +270,8 @@ def render_short(
             return result
     if last_error:
         raise last_error
-    raise EngineError("没有生成竖屏成片", code="ffmpeg", action="确认 ffmpeg 可用后重试。", status=500)
+    missing = "没有生成成片" if frame_layout == "original" else "没有生成竖屏成片"
+    raise EngineError(missing, code="ffmpeg", action="确认 ffmpeg 可用后重试。", status=500)
 
 
 def write_cover(video: Path, dest: Path, *, job_id: str | None = None, should_cancel=None) -> bool:

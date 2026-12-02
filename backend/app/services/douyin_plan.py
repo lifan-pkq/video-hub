@@ -17,7 +17,14 @@ from app.services.ai_edit import (
     chunk_segments,
 )
 
-from app.services.douyin_frame import crop_origin, portrait_crop_size, vertical_filter
+from app.services.douyin_frame import (
+    crop_origin,
+    native_output_size,
+    normalize_layout,
+    output_size_for,
+    portrait_crop_size,
+    vertical_filter,
+)
 
 
 def clip_budget(duration: float, cap: int | None = None) -> int:
@@ -514,12 +521,33 @@ def _line(segment: dict) -> str:
     return _format_segment(segment)
 
 
-def douyin_prompt(duration: float, minimum: float, maximum: float, count: int, transcript: str, instruction: str, range_start: float, range_end: float) -> str:
+def douyin_prompt(
+    duration: float,
+    minimum: float,
+    maximum: float,
+    count: int,
+    transcript: str,
+    instruction: str,
+    range_start: float,
+    range_end: float,
+    *,
+    keep_ratio: bool = False,
+) -> str:
     extra = f"\n额外要求（优先）：{instruction.strip()}\n" if instruction.strip() else ""
+    if keep_ratio:
+        opening = (
+            "你是短视频剪辑。下面是一条原片的语音转写，总时长 "
+            f"{duration:.1f} 秒。请从中挑选最多 {count} 条可以单独发布的短视频。"
+            "成片保持原视频比例，不要改成竖屏。\n"
+        )
+    else:
+        opening = (
+            "你是抖音短视频剪辑。下面是一条原片的语音转写，总时长 "
+            f"{duration:.1f} 秒。请从中挑选最多 {count} 条可以单独发布的竖屏短视频（9:16）。\n"
+        )
     return (
-        "你是抖音短视频剪辑。下面是一条原片的语音转写，总时长 "
-        f"{duration:.1f} 秒。请从中挑选最多 {count} 条可以单独发布的竖屏短视频（9:16）。\n"
-        f"每条时长 {minimum:.0f}–{maximum:.0f} 秒，时间必须落在 {range_start:.1f}–{range_end:.1f} 内。"
+        opening
+        + f"每条时长 {minimum:.0f}–{maximum:.0f} 秒，时间必须落在 {range_start:.1f}–{range_end:.1f} 内。"
         "范围外的句子只供理解，不能拿来做选段。\n\n"
         "要求：\n"
         "- 每条单独能看懂：开头有钩子，中间有信息，结尾有收束，不要半句话\n"
@@ -654,6 +682,7 @@ def plan_douyin_shorts(
     max_seconds: float | None = None,
     request_ai=None,
     log=print,
+    keep_ratio: bool = False,
 ) -> dict:
     """让模型按块挑选抖音高光。接口失败要抛出去；返回空数组时才用口播密度兜底。"""
     duration = float(duration)
@@ -692,7 +721,7 @@ def plan_douyin_shorts(
         local_count = max(1, min(budget, 4))
         prompt = douyin_prompt(
             duration, minimum, maximum, local_count, transcript,
-            instruction, core_start, core_end,
+            instruction, core_start, core_end, keep_ratio=keep_ratio,
         )
         log(f"挑选抖音片段 {index}/{len(chunks)}：{core_start:.1f}s-{core_end:.1f}s")
         try:

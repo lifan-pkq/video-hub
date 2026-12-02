@@ -44,10 +44,24 @@ export function copyBlock(short: Pick<DouyinShort, 'title' | 'hashtags' | 'descr
 }
 
 export function layoutName(layout?: string | null): string {
-  return layout === 'podcast' ? '满屏播客式' : '访谈式'
+  if (layout === 'original') return '保持原视频比例'
+  if (layout === 'podcast') return '满屏播客式'
+  return '访谈式'
+}
+
+export function isOriginalFrame(item?: { layout?: string | null; framing?: string | null } | null): boolean {
+  return item?.layout === 'original' || item?.framing === 'original'
+}
+
+export function previewAspect(width?: number | null, height?: number | null): string | undefined {
+  const frameWidth = Number(width)
+  const frameHeight = Number(height)
+  if (!Number.isFinite(frameWidth) || !Number.isFinite(frameHeight) || frameWidth < 2 || frameHeight < 2) return undefined
+  return `${Math.round(frameWidth)} / ${Math.round(frameHeight)}`
 }
 
 export function framingLabel(short: Pick<DouyinShort, 'layout' | 'framing'>): string {
+  if (isOriginalFrame(short)) return '保持原视频比例'
   if (short.layout === 'podcast' || short.framing === 'podcast') return '满屏播客式'
   if (short.framing === 'subject') return '访谈式 · 跟着说话人'
   return '访谈式 · 居中裁切'

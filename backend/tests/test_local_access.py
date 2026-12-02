@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 
 from fastapi.testclient import TestClient
@@ -7,7 +9,17 @@ from app import main
 
 class LocalAccessTests(unittest.TestCase):
     def setUp(self):
+        self._data = os.environ.get("VIDEO_HUB_DATA_DIR")
+        self._tmp = tempfile.TemporaryDirectory()
+        os.environ["VIDEO_HUB_DATA_DIR"] = self._tmp.name
         self.client = TestClient(main.app)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+        if self._data is None:
+            os.environ.pop("VIDEO_HUB_DATA_DIR", None)
+        else:
+            os.environ["VIDEO_HUB_DATA_DIR"] = self._data
 
     def test_api_allows_local_requests_without_credentials(self):
         response = self.client.get("/api/tasks")

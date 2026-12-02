@@ -439,6 +439,7 @@ def plan_intelligent_edit(
     height: int | None = None,
     request_ai=None,
     log=print,
+    keep_ratio: bool = False,
 ) -> dict:
     """关闭时原样走现在的抖音选段。打开且身份核上才走陈泽自动路径。"""
     if not chenze_style:
@@ -451,6 +452,7 @@ def plan_intelligent_edit(
             max_seconds=max_seconds,
             request_ai=request_ai,
             log=log,
+            keep_ratio=keep_ratio,
         )
     options = chenze_options or {}
     homepage = str(options.get("homepage_url") or "").strip()
@@ -471,6 +473,7 @@ def plan_intelligent_edit(
             max_seconds=max_seconds,
             request_ai=request_ai,
             log=log,
+            keep_ratio=keep_ratio,
         )
         plan["chenze"] = {
             "requested": True,

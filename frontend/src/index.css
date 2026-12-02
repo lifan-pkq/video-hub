@@ -1331,6 +1331,7 @@
     font-style: normal;
   }
   .studio-still-tall { aspect-ratio: 9 / 16; }
+  .studio-still-native { aspect-ratio: 16 / 9; }
   .studio-reel-tall .studio-frame { width: 132px; flex-basis: 132px; }
   .studio-still.is-live::after {
     content: '';
@@ -1448,7 +1449,7 @@
     font-style: normal;
   }
   .studio-review-list p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.55; }
-  .studio-layouts { display: flex; gap: 22px; }
+  .studio-layouts { display: flex; flex-wrap: wrap; gap: 22px; }
   .studio-layout {
     padding: 0;
     border: 0;
@@ -1620,6 +1621,13 @@
     gap: 28px 36px;
     align-items: center;
   }
+  .studio-watch.is-native {
+    align-items: start;
+    grid-template-columns: minmax(0, 320px) minmax(240px, 1fr);
+  }
+  .studio-watch.is-native.is-wide {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  }
   .studio-phone {
     width: 100%;
     padding: 14px 12px 16px;
@@ -1644,6 +1652,18 @@
     aspect-ratio: 9 / 16;
     border-radius: 26px;
     background: #000;
+  }
+  .studio-player {
+    width: 100%;
+    min-width: 0;
+    border-radius: 18px;
+    background: #0a0a09;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  }
+  .studio-watch.is-native .studio-copy { min-width: 240px; }
+  .studio-player .studio-screen-glass {
+    aspect-ratio: 16 / 9;
+    border-radius: 18px;
   }
   .studio-screen-glass video,
   .studio-screen-glass img {
@@ -1697,6 +1717,9 @@
     }
     .studio-gallery .studio-frame { flex-basis: 132px; }
     .studio-phone { width: min(280px, 100%); margin-inline: auto; }
+    .studio-watch.is-native,
+    .studio-watch.is-native.is-wide { grid-template-columns: 1fr; }
+    .studio-player { width: min(100%, 720px); margin-inline: auto; }
     .studio-job-head { align-items: flex-start; flex-direction: column; }
     .studio-percent { font-size: 56px; }
   }

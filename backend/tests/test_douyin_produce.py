@@ -24,7 +24,10 @@ from app.services.douyin_plan import (
     crop_origin,
     douyin_prompt,
     fallback_highlights,
+    native_output_size,
     normalize_copy,
+    normalize_layout,
+    output_size_for,
     plan_douyin_shorts,
     portrait_crop_size,
     sample_times,
@@ -175,7 +178,26 @@ class DouyinPlanTests(unittest.TestCase):
         self.assertEqual(planned["source"], "llm")
         self.assertEqual(planned["clips"][0]["title"], "钩子")
         self.assertIn("9:16", seen["prompt"])
+        self.assertIn("竖屏短视频（9:16）", seen["prompt"])
         self.assertIn("只要金句", seen["prompt"])
+
+        def ask_original(prompt, log):
+            seen["original_prompt"] = prompt
+            return [{
+                "start": 2,
+                "end": 24,
+                "title": "横屏钩子",
+                "hashtags": ["#测试"],
+                "description": "简介",
+                "score": 5,
+            }]
+
+        original = plan_douyin_shorts(segments, 40, instruction="只要金句", request_ai=ask_original, keep_ratio=True)
+        self.assertEqual(original["clips"][0]["title"], "横屏钩子")
+        self.assertIn("保持原视频比例", seen["original_prompt"])
+        self.assertIn("标题", seen["original_prompt"])
+        self.assertNotIn("竖屏短视频（9:16）", seen["original_prompt"])
+        self.assertNotIn("9:16", seen["original_prompt"])
 
         fallback = plan_douyin_shorts(speech(180), 180, request_ai=lambda prompt, log: [])
         self.assertEqual(fallback["source"], "heuristic")
@@ -224,6 +246,34 @@ class DouyinFramingTests(unittest.TestCase):
         self.assertIn("boxblur", podcast)
         self.assertIn("overlay=(W-w)/2:(H-h)/2", podcast)
         self.assertNotIn("if(lt(t,", podcast)
+        self.assertEqual(normalize_layout(None), "interview")
+        self.assertEqual(normalize_layout("podcast"), "podcast")
+        self.assertEqual(normalize_layout("original"), "original")
+        self.assertEqual(normalize_layout("other"), "interview")
+        self.assertEqual(output_size_for("interview", 1920, 1080, 1080, 1920), (1080, 1920))
+        self.assertEqual(output_size_for("podcast", 1920, 1080, 1080, 1920), (1080, 1920))
+        self.assertEqual(native_output_size(1920, 1080, 1920), (1920, 1080))
+        self.assertEqual(native_output_size(3840, 2160, 1920), (1920, 1080))
+        self.assertEqual(native_output_size(1280, 720, 1920), (1280, 720))
+        self.assertEqual(native_output_size(1080, 1080, 1920), (1080, 1080))
+        self.assertEqual(native_output_size(720, 1280, 1920), (720, 1280))
+        self.assertEqual(native_output_size(1919, 1080, 1920), (1918, 1080))
+        self.assertEqual(output_size_for("original", 1920, 1080, 1080, 1920), (1920, 1080))
+        kept, kept_mode = vertical_filter(
+            1920, 1080,
+            [{"timestamp": 0, "subject_box": {"x": 40, "y": 200, "width": 80, "height": 220}}],
+            1080, 1920, "original",
+        )
+        self.assertEqual(kept_mode, "original")
+        self.assertIn("scale=1920:1080", kept)
+        self.assertNotIn("crop=", kept)
+        self.assertNotIn("boxblur", kept)
+        square, square_mode = vertical_filter(1000, 1000, [], 1080, 1920, "original")
+        self.assertEqual(square_mode, "original")
+        self.assertIn("scale=1000:1000", square)
+        portrait, portrait_mode = vertical_filter(720, 1280, [], 1080, 1920, "original")
+        self.assertEqual(portrait_mode, "original")
+        self.assertIn("scale=720:1280", portrait)
 
     def test_skin_blob_on_the_left_is_not_center(self):
         width, height = 40, 30
@@ -371,6 +421,81 @@ class DouyinRenderTests(unittest.TestCase):
             )
             self.assertEqual(podcast_probe.stdout.strip(), "270,480")
 
+    def test_original_ratio_does_not_crop_landscape_to_portrait(self):
+        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+            self.skipTest("ffmpeg required")
+        from app.services.douyin_render import render_short, write_copy_files, write_cover
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "wide.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=2",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                    "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    str(source),
+                ],
+                check=True,
+                timeout=60,
+            )
+            folder = root / "01"
+            clip = {
+                "title": "横屏成片",
+                "hashtags": ["#原比例"],
+                "description": "保持横屏",
+                "hook": "完整画面",
+                "start": 0.2,
+                "end": 1.6,
+            }
+            write_copy_files(folder, clip)
+            rendered = render_short(
+                source,
+                folder / "video.mp4",
+                start=0.2,
+                end=1.6,
+                src_w=640,
+                src_h=360,
+                has_audio=True,
+                track=[{"timestamp": 0.2, "subject_box": {"x": 80, "y": 120, "width": 120, "height": 200}}],
+                captions=[{"start": 0.1, "end": 1.0, "text": "横屏字幕"}],
+                out_w=1080,
+                out_h=1920,
+                threads=1,
+                layout="original",
+            )
+            self.assertEqual(rendered["framing"], "original")
+            self.assertEqual((rendered["width"], rendered["height"]), (640, 360))
+            self.assertTrue(rendered["captions_burned"])
+            probe = subprocess.run(
+                [
+                    "ffprobe", "-v", "error", "-select_streams", "v:0",
+                    "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                    str(folder / "video.mp4"),
+                ],
+                check=True, capture_output=True, text=True, timeout=30,
+            )
+            self.assertEqual(probe.stdout.strip(), "640,360")
+            script = (folder / "captions.ass").read_text(encoding="utf-8")
+            self.assertIn("PlayResX: 640", script)
+            self.assertIn("PlayResY: 360", script)
+            self.assertIn("横屏字幕", script)
+            copy = (folder / "copy.txt").read_text(encoding="utf-8")
+            self.assertIn("标题：横屏成片", copy)
+            self.assertIn("#原比例", copy)
+            self.assertIn("简介：保持横屏", copy)
+            self.assertTrue(write_cover(folder / "video.mp4", folder / "cover.jpg"))
+            cover = subprocess.run(
+                [
+                    "ffprobe", "-v", "error", "-select_streams", "v:0",
+                    "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                    str(folder / "cover.jpg"),
+                ],
+                check=True, capture_output=True, text=True, timeout=30,
+            )
+            self.assertEqual(cover.stdout.strip(), "640,360")
+
 
 class DouyinJobPackagingTests(unittest.TestCase):
     def test_produce_writes_previewable_shorts_and_a_pack(self):
@@ -442,6 +567,75 @@ class DouyinJobPackagingTests(unittest.TestCase):
         self.assertTrue(saved["result"]["pack_url"].endswith("/pack"))
         self.assertEqual(saved["input"]["video_id"], 7)
 
+    def test_original_layout_keeps_landscape_output_size(self):
+        from app.jobs import create, get
+        from app.services.douyin_flow import produce_douyin
+
+        previous = os.environ.get("VIDEO_HUB_DATA_DIR")
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["VIDEO_HUB_DATA_DIR"] = tmp
+            try:
+                job = create("edit.douyin", "抖音成片", {"video_id": 8, "layout": "original"})
+                plan = {
+                    "source": "llm",
+                    "budget": 1,
+                    "warnings": [],
+                    "clips": [{
+                        "title": "横屏", "hashtags": ["#横屏"], "description": "原比例", "hook": "",
+                        "reason": "", "start": 1, "end": 20, "duration": 19, "score": 5,
+                        "captions": [{"start": 0.2, "end": 2, "text": "横屏字幕"}],
+                    }],
+                }
+                seen = {}
+
+                def fake_render(source, dest, **kwargs):
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(b"fake-mp4")
+                    seen["render"] = kwargs
+                    return {
+                        "framing": "original",
+                        "captions_burned": bool(kwargs.get("captions")),
+                        "width": kwargs.get("out_w"),
+                        "height": kwargs.get("out_h"),
+                    }
+
+                def fake_cover(video, dest, **kwargs):
+                    dest.write_bytes(b"fake-jpg")
+                    return True
+
+                with patch("app.services.douyin_flow.fetch", return_value={"id": 8, "title": "横屏原片"}), \
+                        patch("app.services.douyin_flow.resolve_media", return_value=Path(tmp) / "source.mp4"), \
+                        patch("app.services.douyin_flow.douyin_settings", return_value={"width": 1080, "height": 1920, "threads": 1}), \
+                        patch("app.services.douyin_flow.probe_source", return_value={"duration": 80, "width": 1920, "height": 1080, "has_audio": True}), \
+                        patch("app.services.douyin_flow.transcribe", return_value=[{"start": 0, "end": 2, "text": "你好"}]), \
+                        patch("app.services.douyin_flow.plan_intelligent_edit", return_value=plan) as planned, \
+                        patch("app.services.douyin_flow.load_subject_boxes", return_value=[{"time": 4, "box": {"x": 1, "y": 1, "width": 1, "height": 1}}]), \
+                        patch("app.services.douyin_flow.sample_skin_boxes") as sampled, \
+                        patch("app.services.douyin_flow.render_short", side_effect=fake_render), \
+                        patch("app.services.douyin_flow.write_cover", side_effect=fake_cover):
+                    produce_douyin(job["id"], 8, "", 0, layout="original")
+                saved = get(job["id"])
+            finally:
+                if previous is None:
+                    os.environ.pop("VIDEO_HUB_DATA_DIR", None)
+                else:
+                    os.environ["VIDEO_HUB_DATA_DIR"] = previous
+        self.assertEqual(saved["status"], "success")
+        self.assertTrue(planned.call_args.kwargs["keep_ratio"])
+        self.assertEqual(seen["render"]["layout"], "original")
+        self.assertEqual(seen["render"]["track"], [])
+        self.assertEqual((seen["render"]["out_w"], seen["render"]["out_h"]), (1920, 1080))
+        self.assertGreater(seen["render"]["out_w"], seen["render"]["out_h"])
+        sampled.assert_not_called()
+        short = saved["result"]["shorts"][0]
+        self.assertEqual(short["layout"], "original")
+        self.assertEqual(short["framing"], "original")
+        self.assertEqual((short["width"], short["height"]), (1920, 1080))
+        self.assertEqual(short["title"], "横屏")
+        self.assertEqual(short["hashtags"], ["#横屏"])
+        self.assertEqual(short["description"], "原比例")
+        self.assertTrue(short["captions_burned"])
+
 
 class DouyinRouteTests(unittest.TestCase):
     def setUp(self):
@@ -509,6 +703,13 @@ class DouyinRouteTests(unittest.TestCase):
         self.assertEqual(podcast.json()["input"]["layout"], "podcast")
         self.assertEqual(podcast.json()["result"]["layout"], "podcast")
 
+        with patch("app.routers.edit.fetch", return_value={"id": 1, "title": "原片"}), \
+                patch("app.routers.edit.produce_douyin", side_effect=run):
+            original = self.client.post("/api/edit/douyin", json={"video_id": 1, "layout": "original"})
+        self.assertEqual(original.status_code, 200, original.text)
+        self.assertEqual(original.json()["input"]["layout"], "original")
+        self.assertEqual(original.json()["result"]["layout"], "original")
+
     def test_retry_reuses_input_and_refuses_a_running_job(self):
         from app.jobs import update
 
@@ -541,6 +742,29 @@ class DouyinRouteTests(unittest.TestCase):
         self.assertEqual(body["input"]["layout"], "podcast")
         self.assertEqual(body["input"]["retry_of"], failed["id"])
         self.assertEqual(body["status"], "success")
+
+        def fail_original(job_id, video_id, instruction, max_clips, layout="interview", **_extra):
+            update(job_id, status="failed", stage="failed", label="失败", error={"message": "转写失败"})
+
+        with patch("app.routers.edit.fetch", return_value={"id": 4, "title": "横屏原片"}), \
+                patch("app.routers.edit.produce_douyin", side_effect=fail_original):
+            created_original = self.client.post("/api/edit/douyin", json={
+                "video_id": 4, "instruction": "留全幅", "layout": "original",
+            })
+        self.assertEqual(created_original.status_code, 200, created_original.text)
+
+        def succeed_original(job_id, video_id, instruction, max_clips, layout="interview", **_extra):
+            update(
+                job_id, status="success", progress=100, stage="done", label="完成",
+                result={"video_id": video_id, "layout": layout, "shorts": [], "pack_url": ""},
+            )
+
+        with patch("app.routers.edit.fetch", return_value={"id": 4, "title": "横屏原片"}), \
+                patch("app.routers.edit.produce_douyin", side_effect=succeed_original):
+            retried_original = self.client.post(f"/api/edit/douyin/{created_original.json()['id']}/retry")
+        self.assertEqual(retried_original.status_code, 200, retried_original.text)
+        self.assertEqual(retried_original.json()["input"]["layout"], "original")
+        self.assertEqual(retried_original.json()["result"]["layout"], "original")
 
         from app.jobs import create
         running = create("edit.douyin", "进行中", {"video_id": 3, "instruction": "", "max_clips": 0, "layout": "interview"})

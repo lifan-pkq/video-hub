@@ -15,6 +15,8 @@ from app.services.chenze_pipeline import plan_intelligent_edit
 from app.services.douyin_plan import (
     boxes_from_understanding,
     build_subject_track,
+    normalize_layout,
+    output_size_for,
     requested_limits,
 )
 from app.services.douyin_render import (
@@ -108,7 +110,7 @@ def produce_douyin(
     meta = probe_source(source)
     settings = douyin_settings()
     title = str(video.get("title") or source.name)
-    layout = "podcast" if layout == "podcast" else "interview"
+    layout = normalize_layout(layout)
     try:
         enhance = normalize_settings(text_enhance)
         caption_mode = normalize_source_captions(source_captions)
@@ -167,6 +169,7 @@ def produce_douyin(
             width=int(meta["width"]) if meta.get("width") else None,
             height=int(meta["height"]) if meta.get("height") else None,
             log=_log(job_id),
+            keep_ratio=layout == "original",
         )
     except (AIServiceError, AIResponseError) as exc:
         raise EngineError(
@@ -216,7 +219,14 @@ def produce_douyin(
             action="到系统页清理临时文件，或把 VIDEO_HUB_DOUYIN_WIDTH 改成 720。",
             status=507,
         )
-    boxes = [] if layout == "podcast" else load_subject_boxes(video_id)
+    boxes = [] if layout in {"podcast", "original"} else load_subject_boxes(video_id)
+    out_w, out_h = output_size_for(
+        layout,
+        int(meta["width"]),
+        int(meta["height"]),
+        int(settings["width"]),
+        int(settings["height"]),
+    )
     shorts = []
     failures: list[str] = []
 
@@ -251,7 +261,7 @@ def produce_douyin(
         folder = root / f"{index:02d}"
         folder.mkdir(parents=True, exist_ok=True)
         write_copy_files(folder, clip)
-        if layout == "podcast":
+        if layout in {"podcast", "original"}:
             track = []
         else:
             in_boxes = [
@@ -276,8 +286,8 @@ def produce_douyin(
                 has_audio=bool(meta["has_audio"]),
                 track=track,
                 captions=list(clip.get("captions") or []) if burn else [],
-                out_w=int(settings["width"]),
-                out_h=int(settings["height"]),
+                out_w=out_w,
+                out_h=out_h,
                 threads=int(settings["threads"]),
                 layout=layout,
                 job_id=job_id,
@@ -566,11 +576,20 @@ def reburn_short(
         prepared = prepare_cues(list(cues or []), max(0.3, end - start))
     except TextEnhanceError as exc:
         raise EngineError(exc.message, code=exc.code, action="改字幕时间或文字后再保存。", status=400) from exc
-    layout = short.get("layout") if short.get("layout") in {"interview", "podcast"} else result.get("layout")
-    layout = "podcast" if layout == "podcast" else "interview"
+    chosen = short.get("layout")
+    if chosen not in {"interview", "podcast", "original"}:
+        chosen = result.get("layout")
+    layout = normalize_layout(chosen)
     settings = douyin_settings()
-    boxes = [] if layout == "podcast" else load_subject_boxes(video_id)
-    if layout == "podcast":
+    out_w, out_h = output_size_for(
+        layout,
+        int(meta["width"]),
+        int(meta["height"]),
+        int(settings["width"]),
+        int(settings["height"]),
+    )
+    boxes = [] if layout in {"podcast", "original"} else load_subject_boxes(video_id)
+    if layout in {"podcast", "original"}:
         track = []
     else:
         in_boxes = [item for item in boxes if start - 1 <= float(item["time"]) <= end + 1]
@@ -591,8 +610,8 @@ def reburn_short(
             "end": float(cue["end"]),
             "text": cue["text"],
         } for cue in prepared] if burn else [],
-        out_w=int(settings["width"]),
-        out_h=int(settings["height"]),
+        out_w=out_w,
+        out_h=out_h,
         threads=int(settings["threads"]),
         layout=layout,
         job_id=job_id,
@@ -613,6 +632,11 @@ def reburn_short(
     elif (folder / "captions.srt").is_file():
         (folder / "captions.srt").unlink()
     write_cover(folder / "video.mp4", folder / "cover.jpg", job_id=job_id)
+    short["layout"] = layout
+    short["framing"] = rendered.get("framing") or short.get("framing") or "center"
+    if rendered.get("width") and rendered.get("height"):
+        short["width"] = rendered.get("width")
+        short["height"] = rendered.get("height")
     short["quote_cues"] = review
     short["title_text"] = str(rendered.get("title_text") or short.get("title_text") or "")
     short["text_effects"] = list(rendered.get("text_effects") or [])

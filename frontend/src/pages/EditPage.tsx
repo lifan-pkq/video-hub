@@ -17,12 +17,13 @@ import {
   type TaskSummary,
   type Video,
 } from '../api'
-import { clock, historyLabel, taskSourceTitle } from '../features/edit/studio'
+import { clock, historyLabel, previewAspect, taskSourceTitle } from '../features/edit/studio'
 import { Switch, toast } from '../ui'
 
 const LAYOUTS: Array<{ id: DouyinLayout; title: string; detail: string }> = [
   { id: 'interview', title: '访谈式', detail: '跟着说话人裁成 9:16' },
   { id: 'podcast', title: '满屏播客式', detail: '完整画面，背景铺满' },
+  { id: 'original', title: '保持原视频比例', detail: '横屏按横屏，竖屏按竖屏' },
 ]
 
 const CAPTION_SOURCES: Array<{ id: SourceCaptions; title: string; detail: string }> = [
@@ -292,7 +293,7 @@ export default function EditPage() {
           {capabilityNotes.map((item) => (
             <p key={item.id} className="studio-fine">{item.summary} {item.next}</p>
           ))}
-          <div className="studio-layouts" role="radiogroup" aria-label="竖屏版式">
+          <div className="studio-layouts" role="radiogroup" aria-label="成片版式">
             {LAYOUTS.map((item) => (
               <button
                 key={item.id}
@@ -307,6 +308,11 @@ export default function EditPage() {
               </button>
             ))}
           </div>
+          {layout === 'original' && (
+            <p className="studio-fine">
+              成片跟随原片宽高比，横屏不会被裁成 9:16。最长边不超过现有竖屏成片的尺寸上限，较小的画面也不会被放大。字幕、封面、标题、话题和简介仍会生成。
+            </p>
+          )}
           <div className="studio-chenze">
             <div className="studio-chenze-row">
               <Switch checked={chenzeStyle} onChange={setChenzeStyle} label="使用陈泽剪辑方式" />
@@ -444,13 +450,21 @@ export default function EditPage() {
         ) : (
           <div className="studio-reel studio-reel-tall">
             {tasks.map((task) => {
-              const cover = task.result?.shorts?.find((short) => short.cover_url)?.cover_url
+              const coverShort = task.result?.shorts?.find((short) => short.cover_url)
+              const cover = coverShort?.cover_url
               const running = task.status === 'pending' || task.status === 'running'
               const title = taskSourceTitle(task, videos)
+              const nativeHistory = task.input?.layout === 'original' || task.result?.layout === 'original'
+              const historyRatio = nativeHistory
+                ? previewAspect(coverShort?.width, coverShort?.height)
+                : undefined
               return (
                 <article key={task.id} className="studio-memory">
                   <button type="button" className="studio-frame" onClick={() => navigate(editTaskPath(task))}>
-                    <span className={`studio-still studio-still-tall ${running ? 'is-live' : ''}`}>
+                    <span
+                      className={`studio-still ${nativeHistory ? 'studio-still-native' : 'studio-still-tall'} ${running ? 'is-live' : ''}`}
+                      style={historyRatio ? { aspectRatio: historyRatio } : undefined}
+                    >
                       {cover ? <img src={cover} alt="" /> : <b className="tnum">{Math.round(task.progress || 0)}</b>}
                       <i>{historyLabel(task)}</i>
                     </span>

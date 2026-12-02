@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "video_id": 1,
+  "duration": 394.9,
+  "tracks": {
+    "speech": [],
+    "visual": [],
+    "audio": []
+  },
+  "scene_cuts": [],
+  "audio_summary": {
+    "status": "unknown",
+    "beat_detection": "energy_onset_candidates"
+  },
+  "summary": "",
+  "people": [],
+  "scenes": [],
+  "emotion_tags": [],
+  "best_segments": [],
+  "structure": [],
+  "emotion_curve": [],
+  "warnings": [
+    "口播：下载 SenseVoice int8 失败：<urlopen error retrieval incomplete: got only 104857600 out of 1047870769 bytes>。没有改用 Whisper，这次不能当成转写成功。",
+    "画面：未配置 VIDEO_HUB_VISION_MODEL",
+    "声音：FFmpeg 静音检测失败：[in#0 @ 0x5ef88335adc0] Error opening input: No such file or directory\nError opening input file /opt/video-hub/data/videos/直播录制_11-24_23_17_20261124_231718_9d385746c1db4f03abc7771c9591bb46_000.mp4.\nError opening input files: No such file or directory",
+    "结构：未配置理解模型 Key"
+  ],
+  "visual_status": "unknown"
+}

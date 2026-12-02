@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "video_id": 6,
+  "duration": 2.0,
+  "tracks": {
+    "speech": [
+      {
+        "start": 0.0,
+        "end": 0.54,
+        "text": "蹦不棒，",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 1.08,
+        "end": 2.0,
+        "text": "后局好双修。",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      }
+    ],
+    "visual": [],
+    "audio": [
+      {
+        "start": 0.12,
+        "end": 0.24,
+        "kind": "beat"
+      },
+      {
+        "start": 1.56,
+        "end": 1.6800000000000002,
+        "kind": "beat"
+      }
+    ]
+  },
+  "scene_cuts": [],
+  "audio_summary": {
+    "status": "ok",
+    "integrated_lufs": -21.9,
+    "true_peak_dbfs": -2.9,
+    "beat_detection": "energy_onset_candidates"
+  },
+  "summary": "",
+  "people": [],
+  "scenes": [],
+  "emotion_tags": [],
+  "best_segments": [],
+  "structure": [],
+  "emotion_curve": [],
+  "warnings": [
+    "画面：未配置 VIDEO_HUB_VISION_MODEL",
+    "结构：未配置理解模型 Key"
+  ],
+  "visual_status": "unknown"
+}

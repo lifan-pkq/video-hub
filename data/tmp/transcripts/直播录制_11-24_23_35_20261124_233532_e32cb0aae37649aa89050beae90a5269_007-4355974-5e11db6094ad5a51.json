@@ -1,0 +1,1 @@
+{"size": 4355974, "model": "sensevoice-int8", "decode": {"engine": "sensevoice", "model": "sense-voice-zh-en-ja-ko-yue-2024-07-17-int8", "language": "zh"}, "segments": [{"start": 1.44, "end": 2.0, "text": "看不出来是什。", "origin": "asr", "confirmed": false, "review_state": "unverified", "low_confidence": false}]}

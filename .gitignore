@@ -26,3 +26,17 @@ narratoai/
 
 ms-playwright
 .playwright-mcp/
+
+# 运行时下载/生成的媒体数据（视频、封面、压缩包等）
+data/**/*.mp4
+data/**/*.zip
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.webp
+data/**/*.png
+data/**/*.gif
+data/**/*.mov
+data/**/*.mkv
+data/**/*.webm
+data/**/*.mp3
+data/**/*.wav

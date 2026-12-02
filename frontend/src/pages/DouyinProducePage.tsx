@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft } from '@phosphor-icons/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ClockCounterClockwise } from '@phosphor-icons/react'
 import {
   cancelJob,
   errorMessage,
@@ -321,9 +321,12 @@ export default function DouyinProducePage() {
   const layout = active?.layout || job?.result?.layout || job?.input?.layout
   const nativePreview = isOriginalFrame(active) || layout === 'original'
   const activeRatio = nativePreview ? previewAspect(active?.width, active?.height) : undefined
-  const widePreview = Boolean(
-    nativePreview && active?.width && active?.height && active.width > active.height,
-  )
+  const frameWidth = Number(active?.width)
+  const frameHeight = Number(active?.height)
+  const frameRatio = Number.isFinite(frameWidth) && Number.isFinite(frameHeight) && frameWidth >= 2 && frameHeight >= 2
+    ? frameWidth / frameHeight
+    : 16 / 9
+  const sideRef = useRef<HTMLElement>(null)
   const sourceTitle = job
     ? taskSourceTitle({ title: job.label, input: job.input, result: job.result }, videos)
     : '成片'
@@ -390,30 +393,33 @@ export default function DouyinProducePage() {
             ? '已取消'
             : (job.label || '处理中')
 
+  useEffect(() => {
+    sideRef.current?.scrollTo({ top: 0 })
+  }, [active?.index])
+
   return (
-    <div className="studio studio-job">
-      <button type="button" className="studio-back" onClick={() => navigate('/edit')}>
-        <ArrowLeft size={16} /> 返回选片
-      </button>
-
-      {error && <p className="studio-error">{error}</p>}
-
-      <header className="studio-job-head">
-        <div>
-          <p className="studio-kicker">一键出片</p>
-          <h1 className="studio-job-title">{sourceTitle}</h1>
-          <p className="studio-job-meta">{layoutName(layout)} · {statusLine}</p>
+    <div className="studio studio-job studio-stage">
+      <header className="stage-bar">
+        <nav className="stage-nav" aria-label="离开成片页">
+          <Link to="/edit" className="studio-back"><ArrowLeft size={16} /> 返回智能剪辑</Link>
+          <Link to="/tasks" className="studio-back"><ClockCounterClockwise size={16} /> 任务列表</Link>
+        </nav>
+        <div className="stage-heading">
+          <h1>{sourceTitle}</h1>
+          <p>{layoutName(layout)} · {statusLine}</p>
         </div>
         {job && running && (
-          <p className="studio-percent" aria-label={`进度 ${Math.round(job.progress || 0)}%`}>
+          <p className="stage-percent" aria-label={`进度 ${Math.round(job.progress || 0)}%`}>
             <span className="tnum">{Math.round(job.progress || 0)}</span>
             <small>%</small>
           </p>
         )}
       </header>
 
+      {error && <p className="studio-error">{error}</p>}
+
       {job && (
-        <ol className="studio-steps" aria-label="出片进度">
+        <ol className="studio-steps stage-steps" aria-label="出片进度">
           {STUDIO_STEPS.map((item, index) => {
             const state = index < step ? 'is-done' : index === step ? 'is-now' : ''
             const fill = studioStepFill(index, step, job.progress || 0, job.status)
@@ -432,92 +438,62 @@ export default function DouyinProducePage() {
         </ol>
       )}
 
-      {job && running && <p className="studio-now" aria-live="polite">{job.label || '正在处理'}</p>}
-      {job && !running && (job.status === 'failed' || job.status === 'cancelled') && (job.logs || []).length > 0 && (
-        <ul className="studio-fine">
-          {(job.logs || []).slice(-4).map((line) => <li key={line}>{line}</li>)}
-        </ul>
-      )}
-      {job && running && <button type="button" className="studio-quiet studio-cancel" onClick={() => void cancel()}>取消这次生成</button>}
-      {job && !running && (job.status === 'failed' || job.status === 'cancelled') && (
-        <button type="button" className="studio-cta" onClick={() => void retry()}>用同样的原片再试一次</button>
-      )}
-
-      {job?.error?.message && (
-        <p className={shorts.length ? 'studio-fine' : 'studio-error'}>
-          {job.error.message}{job.error.action ? ` ${job.error.action}` : ''}
-        </p>
-      )}
-      {(job?.result?.warnings || []).slice(0, 2).map((warning) => (
-        <p key={warning} className="studio-fine">{warning}</p>
-      ))}
-
-      {!running && job && shorts.length === 0 && (job.status === 'success' || job.status === 'partial') && (
-        <p className="studio-empty">这次没有可预览的成片。换一条口播更集中的原片，或把想留的内容写具体一点。</p>
-      )}
-
-      {job && <ChenzePanel job={job} />}
-      {job && (
-        <TextReview
-          job={job}
-          active={active}
-          onUpdated={(short, policy) => {
-            setJob((current) => {
-              if (!current?.result?.shorts) return current
-              return {
-                ...current,
-                input: policy && policy.source_captions !== 'legacy'
-                  ? { ...current.input, source_captions: policy.source_captions }
-                  : current.input,
-                result: {
-                  ...current.result,
-                  caption_policy: policy || current.result.caption_policy,
-                  shorts: current.result.shorts.map((item) => item.index === short.index ? { ...item, ...short } : item),
-                },
-              }
-            })
-          }}
-        />
-      )}
-
-      {running && shorts.length > 0 && (
-        <p className="studio-fine">已经做好的可以先看。其余还在渲染。</p>
-      )}
-
-      {job && shorts.length > 0 && active && (
-        <div className="studio-screen">
-          <div className="studio-gallery" role="listbox" aria-label="成片">
-            {shorts.map((short) => {
-              const on = short.index === active.index
-              return (
-                <button
-                  key={short.index}
-                  type="button"
-                  role="option"
-                  aria-selected={on}
-                  className={`studio-frame ${on ? 'is-on' : ''}`}
-                  onClick={() => setPicked(short.index)}
-                >
-                  <span
-                    className={`studio-still ${isOriginalFrame(short) ? 'studio-still-native' : 'studio-still-tall'}`}
-                    style={isOriginalFrame(short) ? { aspectRatio: previewAspect(short.width, short.height) } : undefined}
-                  >
-                    {short.cover_url ? <img src={short.cover_url} alt="" /> : <b>{short.index}</b>}
-                    <i className="tnum">{clock(short.duration || short.end - short.start)}</i>
-                    {typeof short.score === 'number' && short.score > 0 && <em className="tnum">{short.score}</em>}
-                  </span>
-                  <strong>{short.title}</strong>
-                </button>
-              )
-            })}
+      <div className="stage-board">
+        <aside className="stage-list">
+          <div className="stage-list-head">
+            <span>成片</span>
+            <b className="tnum">{shorts.length}</b>
           </div>
+          {running && shorts.length > 0 && (
+            <p className="studio-fine">已经做好的可以先看。其余还在渲染。</p>
+          )}
+          {shorts.length === 0 ? (
+            <p className="studio-empty">
+              {running ? '成片会在这里逐条出现。' : job ? '这次没有可切换的成片。' : '正在读取'}
+            </p>
+          ) : (
+            <div role="listbox" aria-label="成片">
+              {shorts.map((short) => {
+                const on = short.index === active?.index
+                return (
+                  <button
+                    key={short.index}
+                    type="button"
+                    role="option"
+                    aria-selected={on}
+                    className={`stage-clip ${on ? 'is-on' : ''}`}
+                    onClick={() => setPicked(short.index)}
+                  >
+                    <span
+                      className={`stage-thumb ${isOriginalFrame(short) ? 'is-native' : 'is-tall'}`}
+                      style={isOriginalFrame(short) ? { aspectRatio: previewAspect(short.width, short.height) } : undefined}
+                    >
+                      {short.cover_url ? <img src={short.cover_url} alt="" /> : <b className="tnum">{short.index}</b>}
+                    </span>
+                    <span className="stage-clip-text">
+                      <strong>{short.title || `成片 ${short.index}`}</strong>
+                      <em>
+                        <span className="tnum">{clock(short.duration || short.end - short.start)}</span>
+                        {typeof short.score === 'number' && short.score > 0 ? ` · ${short.score}` : ''}
+                      </em>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </aside>
 
-          <div className={`studio-watch${nativePreview ? ' is-native' : ''}${widePreview ? ' is-wide' : ''}`}>
-            <div className={nativePreview ? `studio-player${widePreview ? ' is-wide' : ''}` : 'studio-phone'}>
+        <section className="stage-player" aria-label="成片预览">
+          {active ? (
+            <div
+              className={nativePreview ? 'studio-player' : 'studio-phone'}
+              style={nativePreview ? { ['--frame-ratio' as string]: frameRatio } : undefined}
+            >
               <div className="studio-screen-glass" style={activeRatio ? { aspectRatio: activeRatio } : undefined}>
                 {active.file_url ? (
                   <video
-                    key={active.index}
+                    key={`${active.index}-${active.file_url}`}
                     src={active.file_url}
                     poster={active.cover_url || undefined}
                     controls
@@ -529,7 +505,50 @@ export default function DouyinProducePage() {
                 )}
               </div>
             </div>
+          ) : (
+            <div className="stage-hold">
+              {!job && <p>正在读取成片</p>}
+              {job && running && (
+                <>
+                  <p className="stage-hold-percent" aria-hidden="true">
+                    <span className="tnum">{Math.round(job.progress || 0)}</span>
+                    <small>%</small>
+                  </p>
+                  <p aria-live="polite">{job.label || '正在处理'}</p>
+                </>
+              )}
+              {job && !running && shorts.length === 0 && (job.status === 'success' || job.status === 'partial') && (
+                <p>这次没有可预览的成片。换一条口播更集中的原片，或把想留的内容写具体一点。</p>
+              )}
+              {job && !running && shorts.length === 0 && job.status !== 'success' && job.status !== 'partial' && (
+                <p>{job.status === 'cancelled' ? '这次生成已取消。' : '没有可预览的成片。'}</p>
+              )}
+            </div>
+          )}
+        </section>
 
+        <aside className="stage-side" ref={sideRef} aria-label="成片信息">
+          {job && running && (
+            <button type="button" className="studio-quiet studio-cancel" onClick={() => void cancel()}>取消这次生成</button>
+          )}
+          {job && !running && (job.status === 'failed' || job.status === 'cancelled') && (
+            <button type="button" className="studio-cta stage-retry" onClick={() => void retry()}>用同样的原片再试一次</button>
+          )}
+          {job && !running && (job.status === 'failed' || job.status === 'cancelled') && (job.logs || []).length > 0 && (
+            <ul className="studio-fine stage-logs">
+              {(job.logs || []).slice(-4).map((line) => <li key={line}>{line}</li>)}
+            </ul>
+          )}
+          {job?.error?.message && (
+            <p className={shorts.length ? 'studio-fine' : 'studio-error'}>
+              {job.error.message}{job.error.action ? ` ${job.error.action}` : ''}
+            </p>
+          )}
+          {(job?.result?.warnings || []).slice(0, 2).map((warning) => (
+            <p key={warning} className="studio-fine">{warning}</p>
+          ))}
+
+          {active && job ? (
             <div className="studio-copy">
               <h2>{active.title}</h2>
               {shortHasUnverifiedSpeech(active) && (
@@ -537,6 +556,19 @@ export default function DouyinProducePage() {
               )}
               {(active.hashtags || []).length > 0 && <p className="studio-tags">{active.hashtags.join(' ')}</p>}
               {active.description && <p className="studio-desc">{active.description}</p>}
+              {active.cover_url && (
+                <figure className="stage-cover">
+                  <img
+                    src={active.cover_url}
+                    alt="封面"
+                    style={nativePreview && activeRatio ? { aspectRatio: activeRatio } : { aspectRatio: '9 / 16' }}
+                  />
+                  <figcaption>
+                    <span>封面</span>
+                    <button type="button" className="studio-quiet" onClick={() => downloadFile(active.cover_url || '')}>下载封面</button>
+                  </figcaption>
+                </figure>
+              )}
               <p className="studio-fine">{selectionNote(job, active)}</p>
               {(active.asr_cues || []).length > 0 && (
                 <ol className="studio-fine" aria-label="未核对的口播时间">
@@ -589,7 +621,7 @@ export default function DouyinProducePage() {
                   >
                     {saving === 'export' ? '正在入库…' : '封面与导出'}
                   </button>
-                  {job?.result?.pack_url && (
+                  {job.result?.pack_url && (
                     <button type="button" className="studio-quiet" onClick={() => downloadFile(job.result?.pack_url || '')}>
                       下载全部
                     </button>
@@ -597,9 +629,35 @@ export default function DouyinProducePage() {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          ) : (
+            <p className="studio-empty">成片准备好后，标题、字幕、封面和下载会出现在这里。</p>
+          )}
+
+          {job && (
+            <TextReview
+              job={job}
+              active={active}
+              onUpdated={(short, policy) => {
+                setJob((current) => {
+                  if (!current?.result?.shorts) return current
+                  return {
+                    ...current,
+                    input: policy && policy.source_captions !== 'legacy'
+                      ? { ...current.input, source_captions: policy.source_captions }
+                      : current.input,
+                    result: {
+                      ...current.result,
+                      caption_policy: policy || current.result.caption_policy,
+                      shorts: current.result.shorts.map((item) => item.index === short.index ? { ...item, ...short } : item),
+                    },
+                  }
+                })
+              }}
+            />
+          )}
+          {job && <ChenzePanel job={job} />}
+        </aside>
+      </div>
     </div>
   )
 }

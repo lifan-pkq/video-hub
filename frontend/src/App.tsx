@@ -41,10 +41,12 @@ function AppContent() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
-  // AI 短剧结果页（/ai-drama/:projectId）全屏展示：不显示左侧导航、顶栏和移动端 dock，
-  // 左上角由结果页自己的「返回 AI 短剧」按钮负责回跳。
-  // 旧的手动时间线（/edit/new、/edit/:taskId）仍全屏。抖音工作室 /edit 与 /edit/douyin/:jobId 留在侧栏壳里。
+  // AI 短剧结果页（/ai-drama/:projectId）和旧时间线（/edit/new、/edit/:taskId）全屏，不显示导航。
+  // 智能剪辑结果页（/edit/douyin/:jobId）同样拿掉全站导航，返回入口留在页面自己的顶栏。
+  // 智能剪辑工作台 /edit 仍留在侧栏壳里。
   const isDramaResult = /^\/ai-drama\/[^/]+$/.test(location.pathname) || /^\/edit\/[^/]+$/.test(location.pathname)
+  const isProduceResult = /^\/edit\/douyin\/[^/]+$/.test(location.pathname)
+  const hideSiteNav = isDramaResult || isProduceResult
   const activeItem = NAV_ITEMS.find((item) => item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))
   const headerLabel = location.pathname.startsWith('/library/import')
     ? '导入素材'
@@ -71,7 +73,7 @@ function AppContent() {
   return (
     <div className="app-shell">
       <a href="#main" className="skip-link">跳到主内容</a>
-      {!isDramaResult && <aside className="sidebar">
+      {!hideSiteNav && <aside className="sidebar">
         <NavLink to="/" className="sidebar-brand" aria-label="Video Hub 工作台概览">
           <span className="brand-mark"><Video size={19} weight="fill" /></span>
           <span><strong>Video Hub</strong><small>视频创作工作台</small></span>
@@ -97,7 +99,7 @@ function AppContent() {
       </aside>}
 
       <div className="workspace">
-        {!isDramaResult && <header className="workspace-header">
+        {!hideSiteNav && <header className="workspace-header">
           <NavLink to="/" className="mobile-brand" aria-label="工作台概览"><span className="brand-mark"><Video size={17} weight="fill" /></span><strong>Video Hub</strong></NavLink>
           <div className="header-context"><span>工作区</span><i>/</i><strong>{headerLabel}</strong></div>
           <div className="header-actions">
@@ -109,7 +111,7 @@ function AppContent() {
         </header>}
 
         <main id="main" ref={mainRef} className="workspace-main" tabIndex={-1}>
-          <div key={location.pathname} className="page-in page-container">
+          <div key={location.pathname} className={`page-in page-container${isProduceResult ? ' page-stage' : ''}`}>
             <Suspense fallback={<PageLoader />}>
               <Routes location={location}>
                 <Route path="/" element={<DashboardPage />} />
@@ -143,7 +145,7 @@ function AppContent() {
         </main>
       </div>
 
-      {!isDramaResult && <nav className="dock" aria-label="移动端主导航">
+      {!hideSiteNav && <nav className="dock" aria-label="移动端主导航">
         {MOBILE_NAV.map((item) => {
           const Icon = item.icon
           return <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `dock-item ${isActive ? 'active' : ''}`}><Icon size={20} /><span>{item.shortLabel}</span></NavLink>

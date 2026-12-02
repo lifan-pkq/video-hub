@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "video_id": 7,
+  "duration": 2.0,
+  "tracks": {
+    "speech": [
+      {
+        "start": 0.0,
+        "end": 2.0,
+        "text": "直播一忘。",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      }
+    ],
+    "visual": [],
+    "audio": []
+  },
+  "scene_cuts": [],
+  "audio_summary": {
+    "status": "ok",
+    "integrated_lufs": -25.4,
+    "true_peak_dbfs": -8.7,
+    "beat_detection": "energy_onset_candidates"
+  },
+  "summary": "",
+  "people": [],
+  "scenes": [],
+  "emotion_tags": [],
+  "best_segments": [],
+  "structure": [],
+  "emotion_curve": [],
+  "warnings": [
+    "画面：未配置 VIDEO_HUB_VISION_MODEL",
+    "结构：未配置理解模型 Key"
+  ],
+  "visual_status": "unknown"
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "video_id": 13,
+  "duration": 0.0,
+  "tracks": {
+    "speech": [],
+    "visual": [],
+    "audio": []
+  },
+  "scene_cuts": [],
+  "audio_summary": {
+    "status": "unknown",
+    "beat_detection": "energy_onset_candidates"
+  },
+  "summary": "",
+  "people": [],
+  "scenes": [],
+  "emotion_tags": [],
+  "best_segments": [],
+  "structure": [],
+  "emotion_curve": [],
+  "warnings": [
+    "口播：抽取音频失败：ffmpeg 失败：[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5c255a132f00] moov atom not found\n[in#0 @ 0x5c255a132e00] Error opening input: Invalid data found when processing input\nError opening input file /opt/video-hub/data/videos/health_health.mp4.\nError opening input files: Invalid data found when processing input",
+    "画面：未配置 VIDEO_HUB_VISION_MODEL",
+    "声音：FFmpeg 静音检测失败：[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5587d24d3ec0] Format mov,mp4,m4a,3gp,3g2,mj2 detected only with low score of 1, misdetection possible!\n[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5587d24d3ec0] moov atom not found\n[in#0 @ 0x5587d24d3dc0] Error opening input: Invalid data found when processing input\nError opening input file /opt/video-hub/data/videos/health_health.mp4.\nError opening input files: Invalid data found when processing input",
+    "结构：未配置理解模型 Key"
+  ],
+  "visual_status": "unknown"
+}

@@ -1,0 +1,2519 @@
+{
+  "schema_version": 1,
+  "video_id": 10,
+  "duration": 524.0,
+  "tracks": {
+    "speech": [
+      {
+        "start": 1.44,
+        "end": 2.58,
+        "text": "我现在有暴击老铁",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 3.42,
+        "end": 4.44,
+        "text": "看着有暴击吗？",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 5.28,
+        "end": 5.48,
+        "text": "暴",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 14.04,
+        "end": 14.4,
+        "text": "小手",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 46.08,
+        "end": 46.56,
+        "text": "何去从",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 64.02,
+        "end": 64.22,
+        "text": "老姓",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 66.36,
+        "end": 66.56,
+        "text": "小",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 82.62,
+        "end": 82.82,
+        "text": "老",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 99.72,
+        "end": 99.92,
+        "text": "张",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 113.94,
+        "end": 114.96,
+        "text": "有没有哥哥把K帮",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 173.34,
+        "end": 173.54,
+        "text": "感谢",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 180.72,
+        "end": 181.14,
+        "text": "24秒",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 189.84,
+        "end": 190.04,
+        "text": "秒",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 190.32,
+        "end": 191.16,
+        "text": "我还是奇迹",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 192.9,
+        "end": 193.1,
+        "text": "迹",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 193.38,
+        "end": 193.58,
+        "text": "迹会",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 194.58,
+        "end": 194.82,
+        "text": "钟足",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 195.42,
+        "end": 195.62,
+        "text": "万",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 200.94,
+        "end": 201.14,
+        "text": "速",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 223.8,
+        "end": 224.0,
+        "text": "感",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 244.62,
+        "end": 244.92,
+        "text": "老们",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 247.02,
+        "end": 247.22,
+        "text": "罚",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 255.0,
+        "end": 255.2,
+        "text": "马",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 262.08,
+        "end": 262.28,
+        "text": "值",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 262.86,
+        "end": 263.06,
+        "text": "点关",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 273.12,
+        "end": 273.32,
+        "text": "大哥",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 274.5,
+        "end": 300.0,
+        "text": "弟。",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 300,
+        "end": 301.8,
+        "text": "让大哥给我改我试过",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 302.34,
+        "end": 304.44,
+        "text": "可以把你把你后台那个黑龙江改成浙江",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 313.98,
+        "end": 314.64,
+        "text": "改颜值男",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 316.8,
+        "end": 317.0,
+        "text": "颜值",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 318.12,
+        "end": 318.32,
+        "text": "值",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 338.28,
+        "end": 338.48,
+        "text": "浙",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 338.94,
+        "end": 339.24,
+        "text": "改黑",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 343.62,
+        "end": 343.82,
+        "text": "改",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 347.52,
+        "end": 347.72,
+        "text": "性",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 348.3,
+        "end": 348.5,
+        "text": "改",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 351.84,
+        "end": 352.04,
+        "text": "改",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 353.46,
+        "end": 353.66,
+        "text": "改",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 354.18,
+        "end": 354.38,
+        "text": "改",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 360.78,
+        "end": 360.98,
+        "text": "调",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 362.46,
+        "end": 362.66,
+        "text": "边",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 369.42,
+        "end": 369.62,
+        "text": "个",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 370.56,
+        "end": 370.86,
+        "text": "黑江",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 371.94,
+        "end": 372.14,
+        "text": "黑龙",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 374.04,
+        "end": 374.64,
+        "text": "黑龙江第一",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 376.5,
+        "end": 377.1,
+        "text": "你要拿第一",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 380.04,
+        "end": 380.4,
+        "text": "播？",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 410.58,
+        "end": 410.78,
+        "text": "黑",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 478.02,
+        "end": 478.22,
+        "text": "一把",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 480.24,
+        "end": 480.9,
+        "text": "不能再输了，",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 480.96,
+        "end": 482.7,
+        "text": "我输不起了感谢豆哥给我刷的",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 485.76,
+        "end": 486.54,
+        "text": "我手机进我这片",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 487.14,
+        "end": 487.86,
+        "text": "看我这个电脑",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 488.46,
+        "end": 488.66,
+        "text": "着",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 489.18,
+        "end": 489.38,
+        "text": "个分",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 490.38,
+        "end": 490.58,
+        "text": "豆",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 491.52,
+        "end": 491.88,
+        "text": "8飞",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 493.44,
+        "end": 493.64,
+        "text": "这",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 494.04,
+        "end": 494.7,
+        "text": "这么有票？",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 494.76,
+        "end": 495.0,
+        "text": "这个王",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 503.46,
+        "end": 503.66,
+        "text": "打",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 505.92,
+        "end": 506.34,
+        "text": "个挂件",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 508.08,
+        "end": 508.56,
+        "text": "K呢老",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 513.9,
+        "end": 514.1,
+        "text": "小",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 514.38,
+        "end": 515.28,
+        "text": "号没位置了",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 519.0,
+        "end": 524.1,
+        "text": "打几万分。",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      }
+    ],
+    "visual": [],
+    "audio": [
+      {
+        "start": 71.02,
+        "end": 72.17,
+        "kind": "silence",
+        "reason": "检测到 1.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 79.56,
+        "end": 82.35,
+        "kind": "silence",
+        "reason": "检测到 2.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 84.5,
+        "end": 85.59,
+        "kind": "silence",
+        "reason": "检测到 1.1 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 92.8,
+        "end": 93.78,
+        "kind": "silence",
+        "reason": "检测到 1.0 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 166.83,
+        "end": 167.54,
+        "kind": "silence",
+        "reason": "检测到 0.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 170.03,
+        "end": 171.26,
+        "kind": "silence",
+        "reason": "检测到 1.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 237.72,
+        "end": 238.91,
+        "kind": "silence",
+        "reason": "检测到 1.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 239.32,
+        "end": 240.59,
+        "kind": "silence",
+        "reason": "检测到 1.3 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 240.69,
+        "end": 242.52,
+        "kind": "silence",
+        "reason": "检测到 1.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 242.55,
+        "end": 244.0,
+        "kind": "silence",
+        "reason": "检测到 1.4 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 271.38,
+        "end": 272.67,
+        "kind": "silence",
+        "reason": "检测到 1.3 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 280.13,
+        "end": 280.91,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 281.04,
+        "end": 282.43,
+        "kind": "silence",
+        "reason": "检测到 1.4 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 288.24,
+        "end": 288.91,
+        "kind": "silence",
+        "reason": "检测到 0.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 292.83,
+        "end": 293.62,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 304.84,
+        "end": 306.05,
+        "kind": "silence",
+        "reason": "检测到 1.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 306.32,
+        "end": 307.27,
+        "kind": "silence",
+        "reason": "检测到 1.0 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 307.9,
+        "end": 311.29,
+        "kind": "silence",
+        "reason": "检测到 3.4 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 314.92,
+        "end": 316.11,
+        "kind": "silence",
+        "reason": "检测到 1.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 321.73,
+        "end": 322.73,
+        "kind": "silence",
+        "reason": "检测到 1.0 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 324.71,
+        "end": 325.46,
+        "kind": "silence",
+        "reason": "检测到 0.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 332.46,
+        "end": 333.15,
+        "kind": "silence",
+        "reason": "检测到 0.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 333.19,
+        "end": 333.99,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 334.75,
+        "end": 335.95,
+        "kind": "silence",
+        "reason": "检测到 1.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 340.51,
+        "end": 342.43,
+        "kind": "silence",
+        "reason": "检测到 1.9 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 344.16,
+        "end": 345.47,
+        "kind": "silence",
+        "reason": "检测到 1.3 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 348.85,
+        "end": 351.24,
+        "kind": "silence",
+        "reason": "检测到 2.4 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 361.48,
+        "end": 362.34,
+        "kind": "silence",
+        "reason": "检测到 0.9 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 363.19,
+        "end": 364.32,
+        "kind": "silence",
+        "reason": "检测到 1.1 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 365.47,
+        "end": 367.39,
+        "kind": "silence",
+        "reason": "检测到 1.9 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 369.83,
+        "end": 370.6,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 371.15,
+        "end": 371.94,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 374.83,
+        "end": 375.48,
+        "kind": "silence",
+        "reason": "检测到 0.6 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 377.14,
+        "end": 378.81,
+        "kind": "silence",
+        "reason": "检测到 1.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 382.66,
+        "end": 383.51,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 383.53,
+        "end": 384.19,
+        "kind": "silence",
+        "reason": "检测到 0.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 384.57,
+        "end": 385.88,
+        "kind": "silence",
+        "reason": "检测到 1.3 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 386.23,
+        "end": 386.94,
+        "kind": "silence",
+        "reason": "检测到 0.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 409.05,
+        "end": 409.86,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 411.45,
+        "end": 413.6,
+        "kind": "silence",
+        "reason": "检测到 2.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 430.34,
+        "end": 430.98,
+        "kind": "silence",
+        "reason": "检测到 0.6 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 438.19,
+        "end": 438.84,
+        "kind": "silence",
+        "reason": "检测到 0.6 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 447.36,
+        "end": 448.11,
+        "kind": "silence",
+        "reason": "检测到 0.7 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 452.94,
+        "end": 453.56,
+        "kind": "silence",
+        "reason": "检测到 0.6 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 454.4,
+        "end": 456.6,
+        "kind": "silence",
+        "reason": "检测到 2.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 457.42,
+        "end": 458.19,
+        "kind": "silence",
+        "reason": "检测到 0.8 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 459.47,
+        "end": 460.64,
+        "kind": "silence",
+        "reason": "检测到 1.2 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 462.3,
+        "end": 464.57,
+        "kind": "silence",
+        "reason": "检测到 2.3 秒静音（-35dB，最短 0.6 秒）",
+        "source": "audio"
+      },
+      {
+        "start": 1.56,
+        "end": 1.6800000000000002,
+        "kind": "beat"
+      },
+      {
+        "start": 5.16,
+        "end": 5.28,
+        "kind": "beat"
+      },
+      {
+        "start": 11.88,
+        "end": 12.0,
+        "kind": "beat"
+      },
+      {
+        "start": 13.68,
+        "end": 13.799999999999999,
+        "kind": "beat"
+      },
+      {
+        "start": 15.6,
+        "end": 15.719999999999999,
+        "kind": "beat"
+      },
+      {
+        "start": 16.2,
+        "end": 16.32,
+        "kind": "beat"
+      },
+      {
+        "start": 17.76,
+        "end": 17.880000000000003,
+        "kind": "beat"
+      },
+      {
+        "start": 19.56,
+        "end": 19.68,
+        "kind": "beat"
+      },
+      {
+        "start": 20.64,
+        "end": 20.76,
+        "kind": "beat"
+      },
+      {
+        "start": 22.68,
+        "end": 22.8,
+        "kind": "beat"
+      },
+      {
+        "start": 23.76,
+        "end": 23.880000000000003,
+        "kind": "beat"
+      },
+      {
+        "start": 24.24,
+        "end": 24.36,
+        "kind": "beat"
+      },
+      {
+        "start": 25.56,
+        "end": 25.68,
+        "kind": "beat"
+      },
+      {
+        "start": 27.24,
+        "end": 27.36,
+        "kind": "beat"
+      },
+      {
+        "start": 27.72,
+        "end": 27.84,
+        "kind": "beat"
+      },
+      {
+        "start": 33.84,
+        "end": 33.96,
+        "kind": "beat"
+      },
+      {
+        "start": 35.28,
+        "end": 35.4,
+        "kind": "beat"
+      },
+      {
+        "start": 38.16,
+        "end": 38.279999999999994,
+        "kind": "beat"
+      },
+      {
+        "start": 38.52,
+        "end": 38.64,
+        "kind": "beat"
+      },
+      {
+        "start": 40.08,
+        "end": 40.199999999999996,
+        "kind": "beat"
+      },
+      {
+        "start": 40.44,
+        "end": 40.559999999999995,
+        "kind": "beat"
+      },
+      {
+        "start": 46.08,
+        "end": 46.199999999999996,
+        "kind": "beat"
+      },
+      {
+        "start": 50.28,
+        "end": 50.4,
+        "kind": "beat"
+      },
+      {
+        "start": 51.84,
+        "end": 51.96,
+        "kind": "beat"
+      },
+      {
+        "start": 52.2,
+        "end": 52.32,
+        "kind": "beat"
+      },
+      {
+        "start": 55.32,
+        "end": 55.44,
+        "kind": "beat"
+      },
+      {
+        "start": 62.4,
+        "end": 62.519999999999996,
+        "kind": "beat"
+      },
+      {
+        "start": 63.0,
+        "end": 63.12,
+        "kind": "beat"
+      },
+      {
+        "start": 63.84,
+        "end": 63.96,
+        "kind": "beat"
+      },
+      {
+        "start": 64.2,
+        "end": 64.32000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 64.68,
+        "end": 64.80000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 66.0,
+        "end": 66.12,
+        "kind": "beat"
+      },
+      {
+        "start": 67.44,
+        "end": 67.56,
+        "kind": "beat"
+      },
+      {
+        "start": 67.92,
+        "end": 68.04,
+        "kind": "beat"
+      },
+      {
+        "start": 68.28,
+        "end": 68.4,
+        "kind": "beat"
+      },
+      {
+        "start": 69.36,
+        "end": 69.48,
+        "kind": "beat"
+      },
+      {
+        "start": 70.32,
+        "end": 70.44,
+        "kind": "beat"
+      },
+      {
+        "start": 72.24,
+        "end": 72.36,
+        "kind": "beat"
+      },
+      {
+        "start": 72.72,
+        "end": 72.84,
+        "kind": "beat"
+      },
+      {
+        "start": 74.76,
+        "end": 74.88000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 77.64,
+        "end": 77.76,
+        "kind": "beat"
+      },
+      {
+        "start": 78.6,
+        "end": 78.72,
+        "kind": "beat"
+      },
+      {
+        "start": 78.96,
+        "end": 79.08,
+        "kind": "beat"
+      },
+      {
+        "start": 92.16,
+        "end": 92.28,
+        "kind": "beat"
+      },
+      {
+        "start": 114.0,
+        "end": 114.12,
+        "kind": "beat"
+      },
+      {
+        "start": 114.36,
+        "end": 114.48,
+        "kind": "beat"
+      },
+      {
+        "start": 114.84,
+        "end": 114.96000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 116.16,
+        "end": 116.28,
+        "kind": "beat"
+      },
+      {
+        "start": 117.24,
+        "end": 117.36,
+        "kind": "beat"
+      },
+      {
+        "start": 119.16,
+        "end": 119.28,
+        "kind": "beat"
+      },
+      {
+        "start": 122.04,
+        "end": 122.16000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 123.12,
+        "end": 123.24000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 123.84,
+        "end": 123.96000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 124.2,
+        "end": 124.32000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 124.8,
+        "end": 124.92,
+        "kind": "beat"
+      },
+      {
+        "start": 125.52,
+        "end": 125.64,
+        "kind": "beat"
+      },
+      {
+        "start": 132.0,
+        "end": 132.12,
+        "kind": "beat"
+      },
+      {
+        "start": 133.56,
+        "end": 133.68,
+        "kind": "beat"
+      },
+      {
+        "start": 135.6,
+        "end": 135.72,
+        "kind": "beat"
+      },
+      {
+        "start": 136.08,
+        "end": 136.20000000000002,
+        "kind": "beat"
+      },
+      {
+        "start": 138.0,
+        "end": 138.12,
+        "kind": "beat"
+      },
+      {
+        "start": 139.2,
+        "end": 139.32,
+        "kind": "beat"
+      },
+      {
+        "start": 139.56,
+        "end": 139.68,
+        "kind": "beat"
+      },
+      {
+        "start": 142.68,
+        "end": 142.8,
+        "kind": "beat"
+      },
+      {
+        "start": 144.6,
+        "end": 144.72,
+        "kind": "beat"
+      },
+      {
+        "start": 146.76,
+        "end": 146.88,
+        "kind": "beat"
+      },
+      {
+        "start": 147.6,
+        "end": 147.72,
+        "kind": "beat"
+      },
+      {
+        "start": 150.72,
+        "end": 150.84,
+        "kind": "beat"
+      },
+      {
+        "start": 151.56,
+        "end": 151.68,
+        "kind": "beat"
+      },
+      {
+        "start": 153.48,
+        "end": 153.6,
+        "kind": "beat"
+      },
+      {
+        "start": 154.92,
+        "end": 155.04,
+        "kind": "beat"
+      },
+      {
+        "start": 156.12,
+        "end": 156.24,
+        "kind": "beat"
+      },
+      {
+        "start": 156.6,
+        "end": 156.72,
+        "kind": "beat"
+      },
+      {
+        "start": 157.2,
+        "end": 157.32,
+        "kind": "beat"
+      },
+      {
+        "start": 158.76,
+        "end": 158.88,
+        "kind": "beat"
+      },
+      {
+        "start": 159.24,
+        "end": 159.36,
+        "kind": "beat"
+      },
+      {
+        "start": 160.92,
+        "end": 161.04,
+        "kind": "beat"
+      },
+      {
+        "start": 162.6,
+        "end": 162.72,
+        "kind": "beat"
+      },
+      {
+        "start": 163.44,
+        "end": 163.56,
+        "kind": "beat"
+      },
+      {
+        "start": 164.64,
+        "end": 164.76,
+        "kind": "beat"
+      },
+      {
+        "start": 165.0,
+        "end": 165.12,
+        "kind": "beat"
+      },
+      {
+        "start": 165.72,
+        "end": 165.84,
+        "kind": "beat"
+      },
+      {
+        "start": 171.72,
+        "end": 171.84,
+        "kind": "beat"
+      },
+      {
+        "start": 173.64,
+        "end": 173.76,
+        "kind": "beat"
+      },
+      {
+        "start": 175.56,
+        "end": 175.68,
+        "kind": "beat"
+      },
+      {
+        "start": 181.08,
+        "end": 181.20000000000002,
+        "kind": "beat"
+      },
+      {
+        "start": 188.4,
+        "end": 188.52,
+        "kind": "beat"
+      },
+      {
+        "start": 189.72,
+        "end": 189.84,
+        "kind": "beat"
+      },
+      {
+        "start": 190.56,
+        "end": 190.68,
+        "kind": "beat"
+      },
+      {
+        "start": 191.52,
+        "end": 191.64000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 192.48,
+        "end": 192.6,
+        "kind": "beat"
+      },
+      {
+        "start": 194.28,
+        "end": 194.4,
+        "kind": "beat"
+      },
+      {
+        "start": 195.24,
+        "end": 195.36,
+        "kind": "beat"
+      },
+      {
+        "start": 196.08,
+        "end": 196.20000000000002,
+        "kind": "beat"
+      },
+      {
+        "start": 199.32,
+        "end": 199.44,
+        "kind": "beat"
+      },
+      {
+        "start": 199.68,
+        "end": 199.8,
+        "kind": "beat"
+      },
+      {
+        "start": 200.52,
+        "end": 200.64000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 200.88,
+        "end": 201.0,
+        "kind": "beat"
+      },
+      {
+        "start": 201.72,
+        "end": 201.84,
+        "kind": "beat"
+      },
+      {
+        "start": 202.44,
+        "end": 202.56,
+        "kind": "beat"
+      },
+      {
+        "start": 203.52,
+        "end": 203.64000000000001,
+        "kind": "beat"
+      },
+      {
+        "start": 207.72,
+        "end": 207.84,
+        "kind": "beat"
+      },
+      {
+        "start": 225.24,
+        "end": 225.36,
+        "kind": "beat"
+      },
+      {
+        "start": 226.56,
+        "end": 226.68,
+        "kind": "beat"
+      },
+      {
+        "start": 228.36,
+        "end": 228.48000000000002,
+        "kind": "beat"
+      },
+      {
+        "start": 231.24,
+        "end": 231.36,
+        "kind": "beat"
+      },
+      {
+        "start": 232.32,
+        "end": 232.44,
+        "kind": "beat"
+      },
+      {
+        "start": 234.24,
+        "end": 234.36,
+        "kind": "beat"
+      },
+      {
+        "start": 243.96,
+        "end": 244.08,
+        "kind": "beat"
+      },
+      {
+        "start": 246.0,
+        "end": 246.12,
+        "kind": "beat"
+      },
+      {
+        "start": 246.72,
+        "end": 246.84,
+        "kind": "beat"
+      },
+      {
+        "start": 247.2,
+        "end": 247.32,
+        "kind": "beat"
+      },
+      {
+        "start": 248.28,
+        "end": 248.4,
+        "kind": "beat"
+      },
+      {
+        "start": 249.6,
+        "end": 249.72,
+        "kind": "beat"
+      },
+      {
+        "start": 250.2,
+        "end": 250.32,
+        "kind": "beat"
+      },
+      {
+        "start": 250.68,
+        "end": 250.8,
+        "kind": "beat"
+      },
+      {
+        "start": 251.64,
+        "end": 251.76,
+        "kind": "beat"
+      },
+      {
+        "start": 252.12,
+        "end": 252.24,
+        "kind": "beat"
+      },
+      {
+        "start": 253.2,
+        "end": 253.32,
+        "kind": "beat"
+      },
+      {
+        "start": 254.28,
+        "end": 254.4,
+        "kind": "beat"
+      },
+      {
+        "start": 255.36,
+        "end": 255.48000000000002,
+        "kind": "beat"
+      },
+      {
+        "start": 255.84,
+        "end": 255.96,
+        "kind": "beat"
+      },
+      {
+        "start": 257.52,
+        "end": 257.64,
+        "kind": "beat"
+      },
+      {
+        "start": 258.12,
+        "end": 258.24,
+        "kind": "beat"
+      },
+      {
+        "start": 258.84,
+        "end": 258.96,
+        "kind": "beat"
+      },
+      {
+        "start": 261.0,
+        "end": 261.12,
+        "kind": "beat"
+      },
+      {
+        "start": 261.84,
+        "end": 261.96,
+        "kind": "beat"
+      },
+      {
+        "start": 262.2,
+        "end": 262.32,
+        "kind": "beat"
+      },
+      {
+        "start": 263.4,
+        "end": 263.52,
+        "kind": "beat"
+      },
+      {
+        "start": 263.88,
+        "end": 264.0,
+        "kind": "beat"
+      },
+      {
+        "start": 268.44,
+        "end": 268.56,
+        "kind": "beat"
+      },
+      {
+        "start": 269.04,
+        "end": 269.16,
+        "kind": "beat"
+      },
+      {
+        "start": 272.88,
+        "end": 273.0,
+        "kind": "beat"
+      },
+      {
+        "start": 273.96,
+        "end": 274.08,
+        "kind": "beat"
+      },
+      {
+        "start": 274.32,
+        "end": 274.44,
+        "kind": "beat"
+      },
+      {
+        "start": 275.64,
+        "end": 275.76,
+        "kind": "beat"
+      },
+      {
+        "start": 276.6,
+        "end": 276.72,
+        "kind": "beat"
+      },
+      {
+        "start": 278.28,
+        "end": 278.4,
+        "kind": "beat"
+      },
+      {
+        "start": 279.12,
+        "end": 279.24,
+        "kind": "beat"
+      },
+      {
+        "start": 287.28,
+        "end": 287.4,
+        "kind": "beat"
+      },
+      {
+        "start": 288.96,
+        "end": 289.08,
+        "kind": "beat"
+      },
+      {
+        "start": 289.32,
+        "end": 289.44,
+        "kind": "beat"
+      },
+      {
+        "start": 289.8,
+        "end": 289.92,
+        "kind": "beat"
+      },
+      {
+        "start": 290.4,
+        "end": 290.52,
+        "kind": "beat"
+      },
+      {
+        "start": 291.48,
+        "end": 291.6,
+        "kind": "beat"
+      },
+      {
+        "start": 292.08,
+        "end": 292.2,
+        "kind": "beat"
+      },
+      {
+        "start": 293.88,
+        "end": 294.0,
+        "kind": "beat"
+      },
+      {
+        "start": 294.48,
+        "end": 294.6,
+        "kind": "beat"
+      },
+      {
+        "start": 294.84,
+        "end": 294.96,
+        "kind": "beat"
+      },
+      {
+        "start": 297.36,
+        "end": 297.48,
+        "kind": "beat"
+      },
+      {
+        "start": 298.2,
+        "end": 298.32,
+        "kind": "beat"
+      },
+      {
+        "start": 301.32,
+        "end": 301.44,
+        "kind": "beat"
+      },
+      {
+        "start": 301.68,
+        "end": 301.8,
+        "kind": "beat"
+      },
+      {
+        "start": 302.28,
+        "end": 302.4,
+        "kind": "beat"
+      },
+      {
+        "start": 303.84,
+        "end": 303.96,
+        "kind": "beat"
+      },
+      {
+        "start": 307.32,
+        "end": 307.44,
+        "kind": "beat"
+      },
+      {
+        "start": 307.68,
+        "end": 307.8,
+        "kind": "beat"
+      },
+      {
+        "start": 312.24,
+        "end": 312.36,
+        "kind": "beat"
+      },
+      {
+        "start": 313.08,
+        "end": 313.2,
+        "kind": "beat"
+      },
+      {
+        "start": 313.44,
+        "end": 313.56,
+        "kind": "beat"
+      },
+      {
+        "start": 317.76,
+        "end": 317.88,
+        "kind": "beat"
+      },
+      {
+        "start": 319.2,
+        "end": 319.32,
+        "kind": "beat"
+      },
+      {
+        "start": 319.68,
+        "end": 319.8,
+        "kind": "beat"
+      },
+      {
+        "start": 320.4,
+        "end": 320.52,
+        "kind": "beat"
+      },
+      {
+        "start": 325.68,
+        "end": 325.8,
+        "kind": "beat"
+      },
+      {
+        "start": 326.28,
+        "end": 326.4,
+        "kind": "beat"
+      },
+      {
+        "start": 327.96,
+        "end": 328.08,
+        "kind": "beat"
+      },
+      {
+        "start": 328.92,
+        "end": 329.04,
+        "kind": "beat"
+      },
+      {
+        "start": 329.64,
+        "end": 329.76,
+        "kind": "beat"
+      },
+      {
+        "start": 330.48,
+        "end": 330.6,
+        "kind": "beat"
+      },
+      {
+        "start": 333.96,
+        "end": 334.08,
+        "kind": "beat"
+      },
+      {
+        "start": 334.32,
+        "end": 334.44,
+        "kind": "beat"
+      },
+      {
+        "start": 336.36,
+        "end": 336.48,
+        "kind": "beat"
+      },
+      {
+        "start": 337.56,
+        "end": 337.68,
+        "kind": "beat"
+      },
+      {
+        "start": 337.92,
+        "end": 338.04,
+        "kind": "beat"
+      },
+      {
+        "start": 338.4,
+        "end": 338.52,
+        "kind": "beat"
+      },
+      {
+        "start": 338.76,
+        "end": 338.88,
+        "kind": "beat"
+      },
+      {
+        "start": 339.24,
+        "end": 339.36,
+        "kind": "beat"
+      },
+      {
+        "start": 339.84,
+        "end": 339.96,
+        "kind": "beat"
+      },
+      {
+        "start": 346.32,
+        "end": 346.44,
+        "kind": "beat"
+      },
+      {
+        "start": 346.8,
+        "end": 346.92,
+        "kind": "beat"
+      },
+      {
+        "start": 347.64,
+        "end": 347.76,
+        "kind": "beat"
+      },
+      {
+        "start": 348.36,
+        "end": 348.48,
+        "kind": "beat"
+      },
+      {
+        "start": 351.36,
+        "end": 351.48,
+        "kind": "beat"
+      },
+      {
+        "start": 352.8,
+        "end": 352.92,
+        "kind": "beat"
+      },
+      {
+        "start": 353.4,
+        "end": 353.52,
+        "kind": "beat"
+      },
+      {
+        "start": 355.08,
+        "end": 355.2,
+        "kind": "beat"
+      },
+      {
+        "start": 357.48,
+        "end": 357.6,
+        "kind": "beat"
+      },
+      {
+        "start": 358.08,
+        "end": 358.2,
+        "kind": "beat"
+      },
+      {
+        "start": 360.12,
+        "end": 360.24,
+        "kind": "beat"
+      },
+      {
+        "start": 360.6,
+        "end": 360.72,
+        "kind": "beat"
+      },
+      {
+        "start": 362.4,
+        "end": 362.52,
+        "kind": "beat"
+      },
+      {
+        "start": 364.32,
+        "end": 364.44,
+        "kind": "beat"
+      },
+      {
+        "start": 364.68,
+        "end": 364.8,
+        "kind": "beat"
+      },
+      {
+        "start": 368.04,
+        "end": 368.16,
+        "kind": "beat"
+      },
+      {
+        "start": 370.68,
+        "end": 370.8,
+        "kind": "beat"
+      },
+      {
+        "start": 379.44,
+        "end": 379.56,
+        "kind": "beat"
+      },
+      {
+        "start": 380.88,
+        "end": 381.0,
+        "kind": "beat"
+      },
+      {
+        "start": 387.0,
+        "end": 387.12,
+        "kind": "beat"
+      },
+      {
+        "start": 391.08,
+        "end": 391.2,
+        "kind": "beat"
+      },
+      {
+        "start": 391.56,
+        "end": 391.68,
+        "kind": "beat"
+      },
+      {
+        "start": 393.24,
+        "end": 393.36,
+        "kind": "beat"
+      },
+      {
+        "start": 393.84,
+        "end": 393.96,
+        "kind": "beat"
+      },
+      {
+        "start": 394.44,
+        "end": 394.56,
+        "kind": "beat"
+      },
+      {
+        "start": 394.8,
+        "end": 394.92,
+        "kind": "beat"
+      },
+      {
+        "start": 395.4,
+        "end": 395.52,
+        "kind": "beat"
+      },
+      {
+        "start": 395.76,
+        "end": 395.88,
+        "kind": "beat"
+      },
+      {
+        "start": 397.32,
+        "end": 397.44,
+        "kind": "beat"
+      },
+      {
+        "start": 400.08,
+        "end": 400.2,
+        "kind": "beat"
+      },
+      {
+        "start": 400.56,
+        "end": 400.68,
+        "kind": "beat"
+      },
+      {
+        "start": 403.08,
+        "end": 403.2,
+        "kind": "beat"
+      },
+      {
+        "start": 403.8,
+        "end": 403.92,
+        "kind": "beat"
+      },
+      {
+        "start": 404.16,
+        "end": 404.28000000000003,
+        "kind": "beat"
+      },
+      {
+        "start": 405.48,
+        "end": 405.6,
+        "kind": "beat"
+      },
+      {
+        "start": 406.08,
+        "end": 406.2,
+        "kind": "beat"
+      },
+      {
+        "start": 408.0,
+        "end": 408.12,
+        "kind": "beat"
+      },
+      {
+        "start": 417.84,
+        "end": 417.96,
+        "kind": "beat"
+      },
+      {
+        "start": 419.76,
+        "end": 419.88,
+        "kind": "beat"
+      },
+      {
+        "start": 421.32,
+        "end": 421.44,
+        "kind": "beat"
+      },
+      {
+        "start": 422.64,
+        "end": 422.76,
+        "kind": "beat"
+      },
+      {
+        "start": 426.6,
+        "end": 426.72,
+        "kind": "beat"
+      },
+      {
+        "start": 426.96,
+        "end": 427.08,
+        "kind": "beat"
+      },
+      {
+        "start": 427.32,
+        "end": 427.44,
+        "kind": "beat"
+      },
+      {
+        "start": 429.84,
+        "end": 429.96,
+        "kind": "beat"
+      },
+      {
+        "start": 430.92,
+        "end": 431.04,
+        "kind": "beat"
+      },
+      {
+        "start": 431.52,
+        "end": 431.64,
+        "kind": "beat"
+      },
+      {
+        "start": 432.48,
+        "end": 432.6,
+        "kind": "beat"
+      },
+      {
+        "start": 433.32,
+        "end": 433.44,
+        "kind": "beat"
+      },
+      {
+        "start": 434.4,
+        "end": 434.52,
+        "kind": "beat"
+      },
+      {
+        "start": 435.0,
+        "end": 435.12,
+        "kind": "beat"
+      },
+      {
+        "start": 435.36,
+        "end": 435.48,
+        "kind": "beat"
+      },
+      {
+        "start": 442.2,
+        "end": 442.32,
+        "kind": "beat"
+      },
+      {
+        "start": 444.84,
+        "end": 444.96,
+        "kind": "beat"
+      },
+      {
+        "start": 445.2,
+        "end": 445.32,
+        "kind": "beat"
+      },
+      {
+        "start": 447.12,
+        "end": 447.24,
+        "kind": "beat"
+      },
+      {
+        "start": 450.48,
+        "end": 450.6,
+        "kind": "beat"
+      },
+      {
+        "start": 451.08,
+        "end": 451.2,
+        "kind": "beat"
+      },
+      {
+        "start": 453.6,
+        "end": 453.72,
+        "kind": "beat"
+      },
+      {
+        "start": 456.6,
+        "end": 456.72,
+        "kind": "beat"
+      },
+      {
+        "start": 458.28,
+        "end": 458.4,
+        "kind": "beat"
+      },
+      {
+        "start": 459.12,
+        "end": 459.24,
+        "kind": "beat"
+      },
+      {
+        "start": 461.64,
+        "end": 461.76,
+        "kind": "beat"
+      },
+      {
+        "start": 465.6,
+        "end": 465.72,
+        "kind": "beat"
+      },
+      {
+        "start": 467.64,
+        "end": 467.76,
+        "kind": "beat"
+      },
+      {
+        "start": 468.84,
+        "end": 468.96,
+        "kind": "beat"
+      },
+      {
+        "start": 469.32,
+        "end": 469.44,
+        "kind": "beat"
+      },
+      {
+        "start": 470.04,
+        "end": 470.16,
+        "kind": "beat"
+      },
+      {
+        "start": 470.52,
+        "end": 470.64,
+        "kind": "beat"
+      },
+      {
+        "start": 471.0,
+        "end": 471.12,
+        "kind": "beat"
+      },
+      {
+        "start": 471.48,
+        "end": 471.6,
+        "kind": "beat"
+      },
+      {
+        "start": 472.2,
+        "end": 472.32,
+        "kind": "beat"
+      },
+      {
+        "start": 474.12,
+        "end": 474.24,
+        "kind": "beat"
+      },
+      {
+        "start": 475.44,
+        "end": 475.56,
+        "kind": "beat"
+      },
+      {
+        "start": 480.36,
+        "end": 480.48,
+        "kind": "beat"
+      },
+      {
+        "start": 480.84,
+        "end": 480.96,
+        "kind": "beat"
+      },
+      {
+        "start": 482.16,
+        "end": 482.28000000000003,
+        "kind": "beat"
+      },
+      {
+        "start": 483.0,
+        "end": 483.12,
+        "kind": "beat"
+      },
+      {
+        "start": 487.44,
+        "end": 487.56,
+        "kind": "beat"
+      },
+      {
+        "start": 490.44,
+        "end": 490.56,
+        "kind": "beat"
+      },
+      {
+        "start": 491.28,
+        "end": 491.4,
+        "kind": "beat"
+      },
+      {
+        "start": 491.76,
+        "end": 491.88,
+        "kind": "beat"
+      },
+      {
+        "start": 494.4,
+        "end": 494.52,
+        "kind": "beat"
+      },
+      {
+        "start": 504.48,
+        "end": 504.6,
+        "kind": "beat"
+      },
+      {
+        "start": 507.72,
+        "end": 507.84000000000003,
+        "kind": "beat"
+      },
+      {
+        "start": 508.08,
+        "end": 508.2,
+        "kind": "beat"
+      },
+      {
+        "start": 509.16,
+        "end": 509.28000000000003,
+        "kind": "beat"
+      },
+      {
+        "start": 509.64,
+        "end": 509.76,
+        "kind": "beat"
+      },
+      {
+        "start": 510.0,
+        "end": 510.12,
+        "kind": "beat"
+      },
+      {
+        "start": 510.84,
+        "end": 510.96,
+        "kind": "beat"
+      },
+      {
+        "start": 511.44,
+        "end": 511.56,
+        "kind": "beat"
+      },
+      {
+        "start": 512.16,
+        "end": 512.28,
+        "kind": "beat"
+      },
+      {
+        "start": 513.24,
+        "end": 513.36,
+        "kind": "beat"
+      },
+      {
+        "start": 513.96,
+        "end": 514.08,
+        "kind": "beat"
+      },
+      {
+        "start": 514.8,
+        "end": 514.92,
+        "kind": "beat"
+      },
+      {
+        "start": 516.0,
+        "end": 516.12,
+        "kind": "beat"
+      },
+      {
+        "start": 516.48,
+        "end": 516.6,
+        "kind": "beat"
+      },
+      {
+        "start": 518.4,
+        "end": 518.52,
+        "kind": "beat"
+      },
+      {
+        "start": 518.76,
+        "end": 518.88,
+        "kind": "beat"
+      },
+      {
+        "start": 519.36,
+        "end": 519.48,
+        "kind": "beat"
+      },
+      {
+        "start": 520.92,
+        "end": 521.04,
+        "kind": "beat"
+      },
+      {
+        "start": 521.4,
+        "end": 521.52,
+        "kind": "beat"
+      },
+      {
+        "start": 521.88,
+        "end": 522.0,
+        "kind": "beat"
+      },
+      {
+        "start": 522.84,
+        "end": 522.96,
+        "kind": "beat"
+      }
+    ]
+  },
+  "scene_cuts": [],
+  "audio_summary": {
+    "status": "ok",
+    "integrated_lufs": -12.2,
+    "true_peak_dbfs": 0.4,
+    "beat_detection": "energy_onset_candidates"
+  },
+  "summary": "",
+  "people": [],
+  "scenes": [],
+  "emotion_tags": [],
+  "best_segments": [],
+  "structure": [],
+  "emotion_curve": [],
+  "warnings": [
+    "画面：未配置 VIDEO_HUB_VISION_MODEL",
+    "结构：长素材分段理解全部失败：第 1/2 段：未配置理解模型 Key；第 2/2 段：未配置理解模型 Key"
+  ],
+  "visual_status": "unknown"
+}

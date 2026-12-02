@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "video_id": 9,
+  "duration": 2.0,
+  "tracks": {
+    "speech": [
+      {
+        "start": 1.44,
+        "end": 2.0,
+        "text": "看不出来是什。",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      }
+    ],
+    "visual": [
+      {
+        "timestamp": 1.0,
+        "start": 0.0,
+        "end": 2.0,
+        "kind": "visual",
+        "text": "四宫格分屏画面，展示了四位主播的视频流，他们似乎正在进行跨屏连线互动。",
+        "ocr": [
+          "科普直播盛典"
+        ],
+        "emotion": "专注, 惊讶, 投入",
+        "subject_box": null,
+        "track_id": "shot-1"
+      }
+    ],
+    "audio": []
+  },
+  "scene_cuts": [],
+  "audio_summary": {
+    "status": "ok",
+    "integrated_lufs": -23.5,
+    "true_peak_dbfs": -5.0,
+    "beat_detection": "energy_onset_candidates"
+  },
+  "summary": "视频展示了一个四宫格分屏画面，四位主播正在进行跨屏连线互动，背景OCR显示“科普直播盛典”。",
+  "people": [
+    "四位主播"
+  ],
+  "scenes": [
+    "四宫格分屏画面",
+    "科普直播盛典"
+  ],
+  "emotion_tags": [
+    "中性",
+    "互动"
+  ],
+  "best_segments": [
+    {
+      "start": 0.0,
+      "end": 2.0,
+      "reason": "唯一提供的完整视觉与部分语音片段，展示了核心连线场景。"
+    }
+  ],
+  "structure": [
+    {
+      "start": 0.0,
+      "end": 2.0,
+      "role": "hook",
+      "reason": "开场直接展示四宫格连线画面，旨在吸引观众注意并介绍直播盛典背景。"
+    }
+  ],
+  "emotion_curve": [
+    {
+      "timestamp": 1.0,
+      "score": 0.5,
+      "label": "平稳"
+    }
+  ],
+  "suggested_cuts": [
+    {
+      "start": 1.44,
+      "end": 2.0,
+      "kind": "keep",
+      "reason": "连续口播，建议先留着。草稿：看不出来是什。 这是结构建议，不是听记结论。"
+    }
+  ],
+  "sources": {
+    "transcript": "local_asr",
+    "summary": "model",
+    "visual": "model"
+  },
+  "chenze_notice": {
+    "requested": false,
+    "style_informed": false,
+    "treated_as_self": false,
+    "validated_person_style": false,
+    "listening_conclusion": false,
+    "human_accepted_style": false,
+    "applied_rule_ids": [],
+    "enabled_rule_ids": [],
+    "rule_count": 28,
+    "units": [],
+    "reason": "",
+    "label": "未选择陈泽剪辑方式。"
+  },
+  "warnings": [],
+  "visual_status": "ok",
+  "content_document": {
+    "filename": "9.md",
+    "chenze": {
+      "requested": false,
+      "style_informed": false,
+      "treated_as_self": false,
+      "validated_person_style": false,
+      "listening_conclusion": false,
+      "human_accepted_style": false,
+      "applied_rule_ids": [],
+      "enabled_rule_ids": [],
+      "rule_count": 28,
+      "units": [],
+      "reason": "",
+      "label": "未选择陈泽剪辑方式。"
+    },
+    "suggested_cuts": [
+      {
+        "start": 1.44,
+        "end": 2.0,
+        "kind": "keep",
+        "reason": "连续口播，建议先留着。草稿：看不出来是什。 这是结构建议，不是听记结论。"
+      }
+    ],
+    "limitations": [
+      "口播是本机转写草稿。难句、专名和口误仍可能错，这里没有解决，也没有人工听审。",
+      "文本模型的摘要和结构仍要人工核对，不能当成听记结论。",
+      "视觉模型看到的人物和场景仍要人工核对。"
+    ],
+    "summary_source": "model",
+    "visual_source": "model"
+  }
+}

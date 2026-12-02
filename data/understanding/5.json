@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "video_id": 5,
+  "duration": 7.7,
+  "tracks": {
+    "speech": [
+      {
+        "start": 0.0,
+        "end": 0.6,
+        "text": "能不能抱一下老，",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 0.66,
+        "end": 0.86,
+        "text": "他们？",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 0.84,
+        "end": 1.56,
+        "text": "咱能抱一下不？",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 1.98,
+        "end": 3.54,
+        "text": "我要抱抱爆，",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      },
+      {
+        "start": 7.08,
+        "end": 7.7,
+        "text": "谢。",
+        "origin": "asr",
+        "confirmed": false,
+        "review_state": "unverified",
+        "low_confidence": false,
+        "kind": "speech",
+        "speaker": "speaker_unknown"
+      }
+    ],
+    "visual": [],
+    "audio": [
+      {
+        "start": 1.08,
+        "end": 1.2000000000000002,
+        "kind": "beat"
+      },
+      {
+        "start": 7.44,
+        "end": 7.5600000000000005,
+        "kind": "beat"
+      }
+    ]
+  },
+  "scene_cuts": [],
+  "audio_summary": {
+    "status": "ok",
+    "integrated_lufs": -12.4,
+    "true_peak_dbfs": 0.0,
+    "beat_detection": "energy_onset_candidates"
+  },
+  "summary": "",
+  "people": [],
+  "scenes": [],
+  "emotion_tags": [],
+  "best_segments": [],
+  "structure": [],
+  "emotion_curve": [],
+  "warnings": [
+    "画面：未配置 VIDEO_HUB_VISION_MODEL",
+    "结构：未配置理解模型 Key"
+  ],
+  "visual_status": "unknown"
+}

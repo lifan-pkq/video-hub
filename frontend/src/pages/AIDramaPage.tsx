@@ -10,7 +10,8 @@ import {
   resumeDramaProject,
   type DramaProjectSummary,
 } from '../api'
-import { Alert, Button, Input, PageHeader, Panel, Progress, Select, Switch, TextArea, toast } from '../ui'
+import { Alert, Button, Input, Panel, Progress, Select, Switch, TextArea, toast } from '../ui'
+import { WorkbenchLayout } from '../components/WorkbenchLayout'
 
 const RATIOS = [
   { value: '9:16', label: '9:16 竖屏（抖音）' },
@@ -137,19 +138,15 @@ export default function AIDramaPage() {
   }
 
   return (
-    <div>
-      <PageHeader
-        title="AI 短剧"
-        desc="粘贴小说，自动生成短剧。"
-      />
-
-      {loadError && <Alert type="error" className="mb-4">{loadError}</Alert>}
-
-      <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        {/* 左侧：项目列表 */}
-        <div className="flex flex-col gap-3">
-          <h2 className="section-title">短剧项目（{projects.length}）</h2>
-          {projects.length === 0 && <p className="text-sm text-ink-3">还没有项目，先在右侧粘贴小说创建第一部短剧。</p>}
+    <WorkbenchLayout
+      title="AI 短剧"
+      subtitle="粘贴小说，自动生成短剧。集数、镜头和时长由 AI 决定，确认规划后再开始生成。"
+      listLabel="短剧项目"
+      listCount={projects.length}
+      banner={loadError ? <Alert type="error">{loadError}</Alert> : null}
+      list={(
+        <div className="stage-stack">
+          {projects.length === 0 && <p className="studio-empty">还没有项目。先在中间粘贴小说。</p>}
           {projects.map((project) => (
             <Panel key={project.id} pad="sm" className="cursor-pointer hover:border-accent">
               <div
@@ -212,51 +209,49 @@ export default function AIDramaPage() {
             </Panel>
           ))}
         </div>
-
-        {/* 中间：开始部署 */}
-        <Panel title="开始部署">
-          <div className="flex flex-col gap-4">
-            <label className="text-xs text-ink-3">剧名（可选，留空由 AI 命名）
-              <Input value={title} onChange={setTitle} placeholder="例如：重生之我在京城当首富" className="mt-1" />
-            </label>
-            <label className="text-xs text-ink-3">完整小说内容（至少 200 字，当前 {novel.trim().length} 字）
-              <TextArea
-                value={novel}
-                onChange={setNovel}
-                rows={10}
-                className="mt-1"
-                placeholder="把完整小说粘贴到这里。AI 会自动提取主要角色并生成固定外貌/服装档案，再拆成每集分镜。"
-              />
-            </label>
-            <div className="flex flex-wrap items-end gap-4">
-              <label className="text-xs text-ink-3">画幅
-                <Select value={aspectRatio} onChange={setAspectRatio} options={RATIOS} className="mt-1" width={160} />
-              </label>
-              <label className="text-xs text-ink-3">画风
-                <Select value={style} onChange={setStyle} options={STYLE_OPTIONS} className="mt-1" width={160} />
-              </label>
-              <label className="text-xs text-ink-3" title="单个生成步骤失败后的最大换 Key 重试次数，超限可断点续跑">
-                单步重试上限
-                <Select value={maxAttempts} onChange={setMaxAttempts} options={ATTEMPT_OPTIONS} className="mt-1" width={110} />
-              </label>
-              <label className="text-xs text-ink-3" title="每镜按剧情出几张连环画分镜图，第 1 张就是首帧图">
-                每镜分镜图
-                <Select value={storyboardFrames} onChange={setStoryboardFrames} options={BOARD_OPTIONS} className="mt-1" width={150} />
-              </label>
-              <label className="flex items-center gap-2 text-xs text-ink-3">
-                <Switch checked={burnSubtitles} onChange={setBurnSubtitles} label="烧录台词字幕" />
-                烧录台词字幕
-              </label>
-              <Button variant="primary" icon={<Plus size={16} />} loading={creating} onClick={submit} className="ml-auto">
-                开始生成短剧
-              </Button>
-            </div>
-            <p className="text-xs text-ink-4">
-              集数、每集镜头数、每镜时长都由 AI 根据小说自主决定。开始后先在结果页展示全部镜头规划，确认后点「开始生成」才正式生成，中断后点「继续」可断点续跑。
-            </p>
-          </div>
-        </Panel>
-      </div>
-    </div>
+      )}
+      canvas={(
+        <div className="stage-stack">
+          <label className="text-xs text-ink-3">剧名（可选，留空由 AI 命名）
+            <Input value={title} onChange={setTitle} placeholder="例如：重生之我在京城当首富" className="mt-1" />
+          </label>
+          <label className="text-xs text-ink-3">完整小说内容（至少 200 字，当前 {novel.trim().length} 字）
+            <TextArea
+              value={novel}
+              onChange={setNovel}
+              rows={16}
+              className="mt-1"
+              placeholder="把完整小说粘贴到这里。AI 会自动提取主要角色并生成固定外貌/服装档案，再拆成每集分镜。"
+            />
+          </label>
+        </div>
+      )}
+      side={(
+        <div className="stage-stack">
+          <label className="text-xs text-ink-3">画幅
+            <Select value={aspectRatio} onChange={setAspectRatio} options={RATIOS} className="mt-1" />
+          </label>
+          <label className="text-xs text-ink-3">画风
+            <Select value={style} onChange={setStyle} options={STYLE_OPTIONS} className="mt-1" />
+          </label>
+          <label className="text-xs text-ink-3" title="单个生成步骤失败后的最大换 Key 重试次数，超限可断点续跑">
+            单步重试上限
+            <Select value={maxAttempts} onChange={setMaxAttempts} options={ATTEMPT_OPTIONS} className="mt-1" />
+          </label>
+          <label className="text-xs text-ink-3" title="每镜按剧情出几张连环画分镜图，第 1 张就是首帧图">
+            每镜分镜图
+            <Select value={storyboardFrames} onChange={setStoryboardFrames} options={BOARD_OPTIONS} className="mt-1" />
+          </label>
+          <label className="flex items-center gap-2 text-xs text-ink-3">
+            <Switch checked={burnSubtitles} onChange={setBurnSubtitles} label="烧录台词字幕" />
+            烧录台词字幕
+          </label>
+          <Button variant="primary" icon={<Plus size={16} />} loading={creating} onClick={submit}>开始生成短剧</Button>
+          <p className="text-xs text-ink-4">
+            集数、每集镜头数、每镜时长都由 AI 根据小说自主决定。开始后先在结果页展示全部镜头规划，确认后点「开始生成」才正式生成，中断后点「继续」可断点续跑。
+          </p>
+        </div>
+      )}
+    />
   )
 }

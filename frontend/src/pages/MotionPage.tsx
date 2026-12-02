@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { DownloadSimple, Gif, ImageSquare } from '@phosphor-icons/react'
 import {
@@ -19,7 +19,6 @@ import {
   Dropzone,
   EmptyState,
   Input,
-  PageHeader,
   Panel,
   ProblemAlert,
   Progress,
@@ -28,6 +27,7 @@ import {
   Switch,
   toast,
 } from '../ui'
+import { WorkbenchLayout } from '../components/WorkbenchLayout'
 
 type SourceMode = 'library' | 'upload'
 type MotionFormat = 'gif' | 'webp'
@@ -36,7 +36,7 @@ function oneDecimal(value: number): string {
   return String(Math.round(value * 10) / 10)
 }
 
-export function MotionStudio({ embedded = false }: { embedded?: boolean }) {
+export function MotionStudio({ toolbar, trackInUrl = true }: { toolbar?: ReactNode; trackInUrl?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { trackTask } = useTaskCenter()
   const [videos, setVideos] = useState<Video[]>([])
@@ -143,7 +143,7 @@ export function MotionStudio({ embedded = false }: { embedded?: boolean }) {
   const remember = (id: string) => {
     setJobId(id)
     trackTask(id)
-    if (embedded) return
+    if (!trackInUrl) return
     const next = new URLSearchParams(searchParams)
     next.set('task', id)
     setSearchParams(next, { replace: true })
@@ -248,45 +248,41 @@ export function MotionStudio({ embedded = false }: { embedded?: boolean }) {
   const previewImage = result?.preview_url || result?.download_url
 
   return (
-    <div className="space-y-5">
-      {!embedded && (
-        <PageHeader
-          title="视频转动图"
-          desc="截一段最多 30 秒的视频，导出 GIF 或体积更小的动态 WebP。生成在后台跑，可以离开页面。"
-        />
-      )}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
-        <Panel title="选择片段">
+    <WorkbenchLayout
+      title="视频转动图"
+      subtitle="截一段最多 30 秒的视频，导出 GIF 或体积更小的动态 WebP。生成在后台跑，可以离开页面。"
+      extra={toolbar}
+      listLabel={mode === 'library' ? '素材库' : '本地文件'}
+      listCount={mode === 'library' ? videos.length : undefined}
+      list={(
+        <div className="stage-stack">
           <Segment
             value={mode}
             onChange={(value) => setMode(value as SourceMode)}
             options={[{ value: 'library', label: '素材库' }, { value: 'upload', label: '本地上传' }]}
           />
           {mode === 'library' ? (
-            <div className="mt-4">
-              {videos.length === 0 ? (
-                <EmptyState
-                  icon={<Gif size={24} />}
-                  title="素材库还没有视频"
-                  desc="先上传或下载一条视频，也可以直接在右边这个页面改用本地文件。"
-                  action={<Button size="sm" onClick={() => setMode('upload')}>改为本地上传</Button>}
-                />
-              ) : (
-                <Select
-                  value={videoId}
-                  onChange={setVideoId}
-                  className="w-full"
-                  options={[{ value: '', label: '请选择一条视频' }, ...videos.map((video) => ({ value: String(video.id), label: video.title }))]}
-                />
-              )}
-            </div>
+            videos.length === 0 ? (
+              <EmptyState icon={<Gif size={24} />} title="素材库还没有视频" desc="先上传或下载一条视频，也可以改用本地文件。" action={<Button size="sm" onClick={() => setMode('upload')}>改为本地上传</Button>} />
+            ) : (
+              <div role="listbox" aria-label="素材库视频">
+                {videos.map((video) => (
+                  <button key={video.id} type="button" className={`stage-clip ${String(video.id) === videoId ? 'is-on' : ''}`} onClick={() => setVideoId(String(video.id))}>
+                    <span className="stage-clip-text"><strong>{video.title}</strong></span>
+                  </button>
+                ))}
+              </div>
+            )
           ) : (
-            <div className="mt-4">
+            <div>
               <Dropzone accept="video/*" tip="不会写入素材库，只用来生成这一张动图" onFile={setFile} />
               {file && <p className="mt-2 truncate text-xs text-ink-3">{file.name}</p>}
             </div>
           )}
-
+        </div>
+      )}
+      canvas={(
+        <div className="stage-stack">
           {previewUrl ? (
             <div className="mt-4">
               <video
@@ -336,8 +332,9 @@ export function MotionStudio({ embedded = false }: { embedded?: boolean }) {
           ) : (
             <p className="mt-4 text-[12px] text-ink-4">选好视频后可以拖动起止时间，并先预览这一段。</p>
           )}
-        </Panel>
-
+        </div>
+      )}
+      side={(
         <div className="space-y-5">
           <Panel title="输出">
             <div className="space-y-4">
@@ -442,8 +439,8 @@ export function MotionStudio({ embedded = false }: { embedded?: boolean }) {
             </Panel>
           )}
         </div>
-      </div>
-    </div>
+      )}
+    />
   )
 }
 

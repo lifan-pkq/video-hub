@@ -20,6 +20,7 @@ import {
 import { clock, historyLabel, previewAspect, taskSourceTitle } from '../features/edit/studio'
 import { Button, Switch, toast } from '../ui'
 import { SourcePlayer, WorkbenchLayout } from '../components/WorkbenchLayout'
+import { usePolling } from '../hooks/usePolling'
 
 const LAYOUTS: Array<{ id: DouyinLayout; title: string; detail: string }> = [
   { id: 'interview', title: '访谈式', detail: '跟着说话人裁成 9:16' },
@@ -74,14 +75,12 @@ export default function EditPage() {
 
   const load = useCallback(async () => {
     try {
-      const [taskList, videoList, health] = await Promise.all([
+      const [taskList, videoList] = await Promise.all([
         fetchTasks(),
         fetchVideos(),
-        fetchHealth().catch(() => null),
       ])
       setTasks(taskList.filter((task) => task.kind === 'edit.douyin'))
       setVideos(videoList)
-      setCapabilityNotes((health?.capabilities || []).filter((item) => item.id === 'llm' || item.id === 'asr'))
       setLoadError('')
     } catch (error) {
       setLoadError(errorMessage(error))
@@ -90,9 +89,15 @@ export default function EditPage() {
 
   useEffect(() => {
     void load()
-    const timer = window.setInterval(() => { void load() }, 4000)
-    return () => window.clearInterval(timer)
+    void fetchHealth()
+      .then((health) => {
+        setCapabilityNotes((health?.capabilities || []).filter((item) => item.id === 'llm' || item.id === 'asr'))
+      })
+      .catch(() => {})
   }, [load])
+
+  const hasActiveTasks = tasks.some((task) => task.status === 'pending' || task.status === 'running')
+  usePolling(load, hasActiveTasks ? 4000 : 15000)
 
   useEffect(() => {
     const ids = (location.state as { videoIds?: number[] } | null)?.videoIds

@@ -5,9 +5,10 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import os
 import shutil
-import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 import httpx
@@ -17,6 +18,8 @@ from engine.media import ffmpeg, probe
 from engine.settings import asr_sidecar_enabled, asr_url
 
 CHUNK_SECONDS = 300
+_WHISPER_LOCK = threading.Lock()
+_WHISPER_MODELS: dict[str, object] = {}
 
 
 def _segments_from_payload(payload: dict, duration: float) -> tuple[list[dict], str]:
@@ -107,6 +110,18 @@ def _transcribe_remote(audio: Path, url: str, timeout: float = 900) -> dict:
     return data
 
 
+def _get_whisper_model():
+    model_name = (os.environ.get("VIDEO_HUB_WHISPER_MODEL") or "small").strip() or "small"
+    with _WHISPER_LOCK:
+        model = _WHISPER_MODELS.get(model_name)
+        if model is None:
+            from faster_whisper import WhisperModel
+
+            model = WhisperModel(model_name, device="cpu", compute_type="int8")
+            _WHISPER_MODELS[model_name] = model
+        return model
+
+
 def _whisper(audio_wav: Path) -> list[dict]:
     if importlib.util.find_spec("faster_whisper") is None:
         raise EngineError(
@@ -115,25 +130,14 @@ def _whisper(audio_wav: Path) -> list[dict]:
             action="配置 VIDEO_HUB_ASR_URL，或 pip install faster-whisper。演示素材会使用旁路稿。",
             status=409,
         )
-    from faster_whisper import WhisperModel
-
-    model = WhisperModel("small", device="cpu", compute_type="int8")
-    decoded = subprocess.run(
-        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(audio_wav), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
-        capture_output=True,
-        check=False,
-    )
-    if decoded.returncode != 0:
-        raise EngineError("ffmpeg 解码音频失败", code="ffmpeg", status=500)
-    import numpy as np
-
-    samples = np.frombuffer(decoded.stdout, np.int16).astype("float32") / 32768.0
-    rows, _info = model.transcribe(samples, language="zh", vad_filter=True)
-    segments = []
-    for index, row in enumerate(rows, start=1):
-        text = (row.text or "").strip()
-        if text:
-            segments.append({"id": f"t{index}", "start": round(row.start, 2), "end": round(row.end, 2), "text": text})
+    model = _get_whisper_model()
+    with _WHISPER_LOCK:
+        rows, _info = model.transcribe(str(audio_wav), language="zh", vad_filter=True)
+        segments = []
+        for index, row in enumerate(rows, start=1):
+            text = (row.text or "").strip()
+            if text:
+                segments.append({"id": f"t{index}", "start": round(row.start, 2), "end": round(row.end, 2), "text": text})
     return segments
 
 
@@ -154,6 +158,8 @@ def transcribe(path: Path, *, source_platform: str = "", job_id: str | None = No
             merged: list[dict] = []
             warning = ""
             for index in range(total):
+                if should_cancel and should_cancel():
+                    raise EngineError("任务已取消", code="cancelled", action="可以重新开始这一步。", status=409)
                 start = index * CHUNK_SECONDS
                 length = min(CHUNK_SECONDS, max(0.1, duration - start))
                 piece = Path(tmp) / f"seg{index}.mp3"
@@ -163,6 +169,8 @@ def transcribe(path: Path, *, source_platform: str = "", job_id: str | None = No
                     job_id=job_id,
                     should_cancel=should_cancel,
                 )
+                if should_cancel and should_cancel():
+                    raise EngineError("任务已取消", code="cancelled", action="可以重新开始这一步。", status=409)
                 payload = _transcribe_remote(piece, url)
                 segments, warn = _segments_from_payload(payload, length)
                 warning = warning or warn

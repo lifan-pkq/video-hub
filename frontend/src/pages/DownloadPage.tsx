@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CaretDown, DownloadSimple, Link as LinkIcon, Trash } from '@phosphor-icons/react'
 import {
@@ -17,6 +17,7 @@ import {
 } from '../api'
 import { Alert, Button, EmptyState, Input, PageHeader, Panel, ProblemAlert, Progress, TextArea, toast } from '../ui'
 import StatusBadge from '../components/StatusBadge'
+import { usePolling } from '../hooks/usePolling'
 
 export default function DownloadPage() {
   const [searchParams] = useSearchParams()
@@ -51,13 +52,25 @@ export default function DownloadPage() {
     }).catch((error) => setProblem(errorDetail(error)))
   }, [searchParams])
 
-  useEffect(() => {
-    if (!tasks.some((task) => task.status === 'pending' || task.status === 'running')) return
-    const timer = window.setInterval(() => {
-      void Promise.all(tasks.map((task) => fetchTask(task.id).catch(() => task))).then(setTasks)
-    }, 2500)
-    return () => window.clearInterval(timer)
-  }, [tasks])
+  const tasksRef = useRef(tasks)
+  tasksRef.current = tasks
+  const hasActiveTasks = tasks.some((task) => task.status === 'pending' || task.status === 'running')
+
+  const refreshActiveTasks = useCallback(async () => {
+    const activeIds = tasksRef.current
+      .filter((task) => task.status === 'pending' || task.status === 'running')
+      .map((task) => task.id)
+    if (activeIds.length === 0) return
+    const updated = await Promise.all(activeIds.map((id) => fetchTask(id).catch(() => null)))
+    const byId = new Map<string, Task>()
+    updated.forEach((item) => {
+      if (item) byId.set(item.id, item)
+    })
+    if (byId.size === 0) return
+    setTasks((current) => current.map((task) => byId.get(task.id) ?? task))
+  }, [])
+
+  usePolling(refreshActiveTasks, 2500, { enabled: hasActiveTasks })
 
   const parse = async () => {
     const first = text.split('\n').map((line) => line.trim()).find(Boolean)

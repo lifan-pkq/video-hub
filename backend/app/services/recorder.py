@@ -12,9 +12,10 @@ import re
 import subprocess
 import threading
 import time
-import urllib.request
 import uuid
 from pathlib import Path
+
+import httpx
 
 from app.config import COVERS_DIR, RECORDINGS_DIR, TMP_DIR, VIDEOS_DIR
 from app.db import (add_recording, add_video, get_recording,
@@ -76,12 +77,12 @@ def extract_url(text: str) -> str:
 
 
 def _http_get(url: str, referer: str | None = None, timeout: int = 20) -> str:
-    req = urllib.request.Request(url, headers={
-        "User-Agent": UA,
-        **({"Referer": referer} if referer else {}),
-    })
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    headers = {"User-Agent": UA}
+    if referer:
+        headers["Referer"] = referer
+    resp = httpx.get(url, headers=headers, timeout=timeout, follow_redirects=True)
+    resp.raise_for_status()
+    return resp.text
 
 
 def _resolve_douyin_with_dlr(url: str, quality: str) -> str:

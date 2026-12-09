@@ -1,3 +1,5 @@
+import unittest
+
 from engine.highlight import signal_plan
 from engine.rank import rank
 from engine.signals import DROP_THRESHOLD, build_suggestions, parse_black, parse_scenes, parse_silence
@@ -68,3 +70,14 @@ def test_signal_highlight_keeps_speech_not_waste():
         assert clip["end"] <= 4.2 or clip["start"] >= 8.8
         assert clip["speed"] == 1
     assert plan["peaks"]
+
+
+class EngineSignalsAndScriptTests(unittest.TestCase):
+    def test_parsers_and_suggestions(self):
+        test_parsers_and_suggestions()
+
+    def test_signal_plan_does_not_call_model(self):
+        test_signal_plan_does_not_call_model()
+
+    def test_signal_highlight_keeps_speech_not_waste(self):
+        test_signal_highlight_keeps_speech_not_waste()

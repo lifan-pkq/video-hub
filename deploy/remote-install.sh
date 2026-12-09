@@ -28,7 +28,7 @@ done
 echo "配置备份：$BACKUP_DIR"
 
 apt-get update
-apt-get install -y --no-install-recommends python3-venv python3-pip ffmpeg curl rsync unzip git
+apt-get install -y --no-install-recommends python3-venv python3-pip ffmpeg curl rsync unzip git fonts-wqy-microhei
 
 if ! id -u narratoai >/dev/null 2>&1; then
   useradd --system --user-group --home-dir "$REMOTE_DIR" --shell /usr/sbin/nologin narratoai
@@ -56,7 +56,9 @@ if [ ! -f "$REMOTE_DIR/models/faster-whisper-small/model.bin" ] && [ -f /opt/nar
   cp -a /opt/narrato-services/models/faster-whisper-small "$REMOTE_DIR/models/"
 fi
 
-python3 -m venv --clear "$REMOTE_DIR/.venv"
+if [ ! -x "$REMOTE_DIR/.venv/bin/python" ]; then
+  python3 -m venv "$REMOTE_DIR/.venv"
+fi
 "$REMOTE_DIR/.venv/bin/pip" install --upgrade pip
 "$REMOTE_DIR/.venv/bin/pip" install -r "$REMOTE_DIR/backend/requirements.txt"
 

@@ -133,12 +133,15 @@ async def upload_video(file: UploadFile = File(...), title: str = ""):
             converted = await asyncio.to_thread(ensure_h264, tmp_path)
             if not converted:
                 raise RuntimeError("非 H.264 视频转码失败，请检查 ffmpeg 是否可用")
+            if final.suffix != ".mp4":
+                final = final.with_suffix(".mp4")
+        final_size = tmp_path.stat().st_size if tmp_path.exists() else size
         cover = cover_path.name if await asyncio.to_thread(make_cover, tmp_path, cover_path) else None
         os.replace(tmp_path, final)
         video = add_video(
             title=title.strip() or safe_title,
             filename=final.name,
-            size=size,
+            size=final_size,
             duration=meta.get("duration"),
             width=meta.get("width"),
             height=meta.get("height"),
@@ -152,12 +155,16 @@ async def upload_video(file: UploadFile = File(...), title: str = ""):
         await asyncio.to_thread(update_quality, video["id"], final)
         start_analysis(video["id"])
         completed = True
-        return _serialize(video)
+        latest = get_video(video["id"]) or video
+        return _serialize(latest)
     finally:
         await file.close()
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
             tmp_path.with_suffix(".h264tmp.mp4").unlink(missing_ok=True)
+        if not completed:
+            final.unlink(missing_ok=True)
+            cover_path.unlink(missing_ok=True)
         if not completed:
             final.unlink(missing_ok=True)
             cover_path.unlink(missing_ok=True)

@@ -2,6 +2,8 @@
 publisher/cookies/
 data/
 .env
+.env.*
+!.env.example
 *.netscape.txt
 
 # 依赖与构建产物

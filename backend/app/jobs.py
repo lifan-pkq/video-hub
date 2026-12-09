@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 import threading
 import traceback
 import uuid
@@ -15,6 +17,10 @@ from engine.settings import jobs_inline
 
 _LOCK = threading.Lock()
 _CANCEL: set[str] = set()
+_EXECUTOR = ThreadPoolExecutor(
+    max_workers=max(1, int(os.environ.get("VIDEO_HUB_JOB_WORKERS", "2"))),
+    thread_name_prefix="vh-job",
+)
 
 
 def _dir() -> Path:
@@ -95,12 +101,20 @@ def cancelled(job_id: str) -> bool:
 
 
 def cancel(job_id: str) -> dict:
-    _CANCEL.add(job_id)
     cancel_processes(job_id)
-    job = get(job_id)
-    if job["status"] in {"success", "failed", "partial"}:
+    with _LOCK:
+        job = get(job_id)
+        if job["status"] in {"success", "failed", "partial"}:
+            return job
+        _CANCEL.add(job_id)
+        job.update(status="cancelled", stage="cancelled", label="已取消")
+        logs = list(job.get("logs") or [])
+        logs.append("用户取消了任务")
+        job["logs"] = logs[-200:]
+        job["updated_at"] = _now()
+        _write(job)
+        _publish(job)
         return job
-    return update(job_id, status="cancelled", stage="cancelled", label="已取消", log="用户取消了任务")
 
 
 def _guard(job_id: str, fn) -> None:
@@ -128,13 +142,16 @@ def _guard(job_id: str, fn) -> None:
             },
             log=traceback.format_exc()[-1500:],
         )
+    finally:
+        with _LOCK:
+            _CANCEL.discard(job_id)
 
 
 def submit(job: dict, fn) -> dict:
     if jobs_inline():
         _guard(job["id"], fn)
         return get(job["id"])
-    threading.Thread(target=_guard, args=(job["id"], fn), daemon=True).start()
+    _EXECUTOR.submit(_guard, job["id"], fn)
     return get(job["id"])
 
 
@@ -161,14 +178,22 @@ def fail_interrupted_jobs() -> int:
 
 
 def list_jobs(limit: int = 50) -> list[dict]:
-    rows = []
+    clamped = max(1, min(limit, 500))
+    candidates: list[tuple[float, Path]] = []
     for path in _dir().glob("*.json"):
+        try:
+            candidates.append((path.stat().st_mtime, path))
+        except OSError:
+            continue
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    rows = []
+    for _, path in candidates[: max(clamped * 2, 100)]:
         try:
             rows.append(json.loads(path.read_text(encoding="utf-8")))
         except (OSError, json.JSONDecodeError):
             continue
     rows.sort(key=lambda item: item.get("updated_at") or item.get("created_at") or "", reverse=True)
-    return rows[: max(1, min(limit, 500))]
+    return rows[:clamped]
 
 
 def _publish(job: dict) -> None:

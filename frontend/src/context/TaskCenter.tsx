@@ -8,9 +8,12 @@ import {
   type ReactNode,
 } from 'react'
 import { errorMessage, fetchTask, fetchTasks, type Task, type TaskSummary } from '../api'
+import { usePolling } from '../hooks/usePolling'
 
 const ACTIVE_TASK_KEY = 'video-hub:active-task'
-const POLL_INTERVAL = 3000
+const ACTIVE_POLL_INTERVAL = 3000
+const IDLE_POLL_INTERVAL = 15000
+const MAX_CACHED_DETAILS = 50
 
 interface TaskCenterValue {
   summaries: TaskSummary[]
@@ -87,6 +90,14 @@ export function TaskCenterProvider({ children }: { children: ReactNode }) {
         setDetails((current) => {
           const next = { ...current }
           fetched.forEach((task) => { if (task) next[task.id] = task })
+          const keys = Object.keys(next)
+          if (keys.length > MAX_CACHED_DETAILS) {
+            const keep = new Set(detailIds)
+            for (const key of keys) {
+              if (Object.keys(next).length <= MAX_CACHED_DETAILS) break
+              if (!keep.has(key)) delete next[key]
+            }
+          }
           return next
         })
         setError(null)
@@ -106,17 +117,9 @@ export function TaskCenterProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     mountedRef.current = true
-    let active = true
-    let timer = 0
-    const tick = async () => {
-      await refreshTasks()
-      if (active) timer = window.setTimeout(tick, POLL_INTERVAL)
-    }
-    void tick()
+    void refreshTasks()
     return () => {
-      active = false
       mountedRef.current = false
-      window.clearTimeout(timer)
     }
   }, [refreshTasks])
 
@@ -127,6 +130,8 @@ export function TaskCenterProvider({ children }: { children: ReactNode }) {
 
   const task = activeTaskId ? details[activeTaskId] ?? null : null
   const runningTasks = summaries.filter(isActive).length
+
+  usePolling(refreshTasks, runningTasks > 0 ? ACTIVE_POLL_INTERVAL : IDLE_POLL_INTERVAL)
 
   return (
     <TaskCenterContext.Provider value={{

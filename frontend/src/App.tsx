@@ -6,6 +6,7 @@ import { MOBILE_NAV, NAV_GROUPS, NAV_ITEMS } from './nav'
 import { ConfirmHost, Modal, ToastHost } from './ui'
 import ThemeToggle from './components/ThemeToggle'
 import CommandPalette from './components/CommandPalette'
+import ErrorBoundary from './components/ErrorBoundary'
 import TaskFocusBanner from './components/TaskFocusBanner'
 import { isResultPath, isWorkbenchPath } from './components/WorkbenchLayout'
 import { TaskCenterProvider, useTaskCenter } from './context/TaskCenter'
@@ -106,36 +107,38 @@ function AppContent() {
         </header>}
 
         <main id="main" ref={mainRef} className="workspace-main" tabIndex={-1}>
-          <div key={location.pathname} className={`page-in page-container${stage ? ' page-stage' : ''}`}>
-            <Suspense fallback={<PageLoader />}>
-              <Routes location={location}>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/workbench" element={<Navigate to="/" replace />} />
-                <Route path="/videos" element={<VideosPage />} />
-                <Route path="/images" element={<ImagesPage />} />
-                <Route path="/library" element={<VideosPage />} />
-                <Route path="/library/import" element={<ImportWizardPage />} />
-                <Route path="/edit" element={<EditPage />} />
-                <Route path="/edit/douyin/:jobId" element={<DouyinProducePage />} />
-                <Route path="/edit/new" element={<EditResultPage />} />
-                <Route path="/edit/:taskId" element={<EditResultPage />} />
-                <Route path="/narrate" element={<NarratePage />} />
-                <Route path="/narrato" element={<Navigate to="/narrate" replace />} />
-                <Route path="/ai-media" element={<AIMediaPage />} />
-                <Route path="/ai-drama" element={<AIDramaPage />} />
-                <Route path="/ai-drama/:projectId" element={<AIDramaResultPage />} />
-                <Route path="/profiles" element={<ProfilesPage />} />
-                <Route path="/download" element={<DownloadPage />} />
-                <Route path="/record" element={<RecordPage />} />
-                <Route path="/export" element={<ExportPage />} />
-                <Route path="/motion" element={<MotionPage />} />
-                <Route path="/publish" element={<Navigate to="/export" replace />} />
-                <Route path="/tasks" element={<TasksPage />} />
-                <Route path="/settings/system" element={<MaintenancePage />} />
-                <Route path="/maintenance" element={<Navigate to="/settings/system" replace />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
+          <div className={`page-in page-container${stage ? ' page-stage' : ''}`}>
+            <ErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
+                <Routes location={location}>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/workbench" element={<Navigate to="/" replace />} />
+                  <Route path="/videos" element={<VideosPage />} />
+                  <Route path="/images" element={<ImagesPage />} />
+                  <Route path="/library" element={<VideosPage />} />
+                  <Route path="/library/import" element={<ImportWizardPage />} />
+                  <Route path="/edit" element={<EditPage />} />
+                  <Route path="/edit/douyin/:jobId" element={<DouyinProducePage />} />
+                  <Route path="/edit/new" element={<EditResultPage />} />
+                  <Route path="/edit/:taskId" element={<EditResultPage />} />
+                  <Route path="/narrate" element={<NarratePage />} />
+                  <Route path="/narrato" element={<Navigate to="/narrate" replace />} />
+                  <Route path="/ai-media" element={<AIMediaPage />} />
+                  <Route path="/ai-drama" element={<AIDramaPage />} />
+                  <Route path="/ai-drama/:projectId" element={<AIDramaResultPage />} />
+                  <Route path="/profiles" element={<ProfilesPage />} />
+                  <Route path="/download" element={<DownloadPage />} />
+                  <Route path="/record" element={<RecordPage />} />
+                  <Route path="/export" element={<ExportPage />} />
+                  <Route path="/motion" element={<MotionPage />} />
+                  <Route path="/publish" element={<Navigate to="/export" replace />} />
+                  <Route path="/tasks" element={<TasksPage />} />
+                  <Route path="/settings/system" element={<MaintenancePage />} />
+                  <Route path="/maintenance" element={<Navigate to="/settings/system" replace />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>

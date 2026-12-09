@@ -28,6 +28,10 @@ jobs:
           VIDEO_HUB_REQUIRE_CJK_FONT: "1"
           PYTHONPATH: ".."
         run: python -m unittest discover -s tests -q
+      - name: 引擎测试
+        env:
+          PYTHONPATH: "."
+        run: python -m unittest discover -s engine/tests -q
       - name: 前端类型检查、lint 与构建
         working-directory: frontend
         run: npm ci && npm run typecheck && npm run lint && npm run build

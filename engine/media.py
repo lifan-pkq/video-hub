@@ -12,8 +12,36 @@ from pathlib import Path
 
 from engine.errors import EngineError
 
-_PROCS: dict[str, subprocess.Popen] = {}
+_PROCS: dict[str, set[subprocess.Popen]] = {}
 _LOCK = threading.Lock()
+
+
+def _terminate_group(proc: subprocess.Popen, *, force_kill: bool = False) -> None:
+    if proc.poll() is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL if force_kill else signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    if not force_kill:
+        try:
+            proc.wait(timeout=3)
+            return
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+    try:
+        proc.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def require_ffmpeg() -> str:
@@ -42,12 +70,9 @@ def require_ffprobe() -> str:
 
 def cancel_processes(job_id: str) -> None:
     with _LOCK:
-        proc = _PROCS.get(job_id)
-    if proc is not None and proc.poll() is None:
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-        except (ProcessLookupError, PermissionError):
-            proc.kill()
+        procs = list(_PROCS.get(job_id) or ())
+    for proc in procs:
+        _terminate_group(proc)
 
 
 def run_cmd(
@@ -67,7 +92,7 @@ def run_cmd(
     )
     if job_id:
         with _LOCK:
-            _PROCS[job_id] = proc
+            _PROCS.setdefault(job_id, set()).add(proc)
     chunks: list[str] = []
 
     def _read() -> None:
@@ -84,17 +109,11 @@ def run_cmd(
     try:
         while proc.poll() is None:
             if should_cancel and should_cancel():
-                try:
-                    os.killpg(proc.pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
+                _terminate_group(proc)
                 reader.join(timeout=2)
                 raise EngineError("任务已取消", code="cancelled", action="可以重新开始这一步。", status=409)
             if time.monotonic() - started > timeout:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _terminate_group(proc, force_kill=True)
                 reader.join(timeout=2)
                 raise EngineError(
                     f"命令超时（{timeout}s）：{Path(args[0]).name}",
@@ -108,7 +127,11 @@ def run_cmd(
     finally:
         if job_id:
             with _LOCK:
-                _PROCS.pop(job_id, None)
+                bucket = _PROCS.get(job_id)
+                if bucket is not None:
+                    bucket.discard(proc)
+                    if not bucket:
+                        _PROCS.pop(job_id, None)
 
 
 def ffmpeg(

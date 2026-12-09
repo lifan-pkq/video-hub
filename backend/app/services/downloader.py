@@ -27,6 +27,7 @@ URL_RE = re.compile(r"https?://[^\s，。\"'）)】]+")
 BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
 DownloadCancelled = getattr(yt_dlp.utils, "DownloadCancelled", yt_dlp.utils.YoutubeDLError)
+_download_cancel_lock = threading.Lock()
 _download_cancel_events: dict[str, threading.Event] = {}
 
 
@@ -225,7 +226,8 @@ def _task_tmp_dir(task) -> Path:
 
 
 def _progress_hook(task, info: dict):
-    cancel_event = _download_cancel_events.get(task.id)
+    with _download_cancel_lock:
+        cancel_event = _download_cancel_events.get(task.id)
     if getattr(task, "cancelled", False) or (cancel_event is not None and cancel_event.is_set()):
         raise DownloadCancelled("下载已取消")
     if info.get("status") == "downloading":
@@ -255,7 +257,8 @@ def _ytdlp_download(task, url: str, use_cookie: bool = True) -> tuple[Path, dict
 def _download_cancelled(task) -> bool:
     if getattr(task, "cancelled", False):
         return True
-    event = _download_cancel_events.get(getattr(task, "id", None))
+    with _download_cancel_lock:
+        event = _download_cancel_events.get(getattr(task, "id", None))
     return event is not None and event.is_set()
 
 
@@ -483,7 +486,8 @@ async def run_download(task, text: str):
         task.status = "running"
         task.log("开始解析链接…")
         cancel_event = threading.Event()
-        _download_cancel_events[task.id] = cancel_event
+        with _download_cancel_lock:
+            _download_cancel_events[task.id] = cancel_event
         download_future = asyncio.create_task(asyncio.to_thread(_do_download, task, text))
         try:
             try:
@@ -492,7 +496,7 @@ async def run_download(task, text: str):
                 cancel_event.set()
                 task.cancelled = True
                 try:
-                    await download_future
+                    await asyncio.wait_for(asyncio.shield(download_future), timeout=5)
                 except Exception:
                     pass
                 task.error = {
@@ -507,7 +511,7 @@ async def run_download(task, text: str):
                 cancel_event.set()
                 task.cancelled = True
                 try:
-                    await download_future
+                    await asyncio.wait_for(asyncio.shield(download_future), timeout=5)
                 except Exception:
                     pass
                 raise
@@ -519,7 +523,8 @@ async def run_download(task, text: str):
                 task.finish("failed")
                 return
         finally:
-            _download_cancel_events.pop(task.id, None)
+            with _download_cancel_lock:
+                _download_cancel_events.pop(task.id, None)
         if info.get("media_kind") == "images":
             images = info.get("images") or []
             task.progress = 100.0

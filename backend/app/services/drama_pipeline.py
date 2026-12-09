@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import threading
 import time
@@ -75,9 +76,17 @@ def _wait_before_retry(attempt: int, should_cancel: CancelCheck) -> None:
         remaining -= interval
 
 
+def _env_nonneg_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.environ.get(name, str(default))))
+    except (TypeError, ValueError):
+        return default
+
+
 def _generate_with_retry(
     generate: Callable[[str], GeneratedMedia], prompt: str, should_cancel: CancelCheck
 ) -> GeneratedMedia:
+    max_retries = _env_nonneg_int("VIDEO_HUB_MEDIA_MAX_RETRIES", 20)
     attempt = 0
     while True:
         if should_cancel():
@@ -88,6 +97,8 @@ def _generate_with_retry(
             raise
         except media_generation.TransientMediaAIError:
             attempt += 1
+            if max_retries > 0 and attempt >= max_retries:
+                raise
             _wait_before_retry(attempt, should_cancel)
 
 
@@ -127,10 +138,15 @@ def run_quality_loop(
     should_cancel: CancelCheck,
     record: Callable[[QualityResult, int, str], None],
 ) -> tuple[GeneratedMedia, QualityResult]:
+    max_attempts = _env_nonneg_int("VIDEO_HUB_QUALITY_MAX_ATTEMPTS", 0)
     reasons: list[str] = []
     attempt = 0
     previous_rejected: GeneratedMedia | None = None
     while not should_cancel():
+        if max_attempts > 0 and attempt >= max_attempts:
+            if previous_rejected is not None:
+                previous_rejected.path.unlink(missing_ok=True)
+            raise WaitingReview(f"已达质检重试上限（{max_attempts} 次），等待人工调整提示词或阈值")
         attempt += 1
         effective_prompt = prompt
         if reasons:
@@ -138,20 +154,25 @@ def run_quality_loop(
         media = _generate_with_retry(generate, effective_prompt, should_cancel)
         if previous_rejected is not None:
             previous_rejected.path.unlink(missing_ok=True)
+            previous_rejected = None
         if should_cancel():
             media.path.unlink(missing_ok=True)
             raise GenerationCancelled("生成已取消")
-        quality = _score_with_retry(score, media, should_cancel)
+        try:
+            quality = _score_with_retry(score, media, should_cancel)
+        except Exception:
+            media.path.unlink(missing_ok=True)
+            raise
         if should_cancel():
             media.path.unlink(missing_ok=True)
             raise GenerationCancelled("生成已取消")
         record(quality, attempt, effective_prompt)
         if quality.passed and quality.score >= threshold:
-            if previous_rejected is not None and previous_rejected.path != media.path:
-                previous_rejected.path.unlink(missing_ok=True)
             return media, quality
         previous_rejected = media
         reasons = quality.reasons or [f"质量分 {quality.score} 低于 {threshold}"]
+    if previous_rejected is not None:
+        previous_rejected.path.unlink(missing_ok=True)
     raise GenerationCancelled("生成已取消")
 
 
@@ -245,7 +266,8 @@ def _record_quality(
         _, shot = _find_shot(project, shot_id)
         if int(shot.get("revision") or 1) != revision:
             return
-        shot.setdefault("quality_history", []).append({
+        history = shot.setdefault("quality_history", [])
+        history.append({
             "stage": stage,
             "revision": revision,
             "attempt": attempt,
@@ -257,6 +279,8 @@ def _record_quality(
             "effective_prompt": effective_prompt,
             "error": "",
         })
+        if len(history) > 50:
+            shot["quality_history"] = history[-50:]
         shot[stage]["attempts"] = attempt
 
     drama_store.update_project(project_id, update)

@@ -1,9 +1,8 @@
 # 项目根目录 .dockerignore（后端镜像构建上下文）
 .git
-frontend/node_modules
-frontend/dist
 data
 .env
+.env.*
 **/.env
 **/*.pem
 **/*.key
@@ -13,6 +12,5 @@ narratoai/
 /models
 *.md
 frontend
-.env
 **/__pycache__
 *.bak.*.tar.gz

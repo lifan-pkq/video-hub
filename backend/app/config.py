@@ -36,9 +36,9 @@ MAX_UPLOAD_MB = int(os.environ.get("VIDEO_HUB_MAX_UPLOAD_MB", "1024"))
 AI_BASE_URL = os.environ.get("VIDEO_HUB_AI_BASE_URL", "https://api.xiaomimimo.com/v1")
 AI_API_KEY = os.environ.get("VIDEO_HUB_AI_API_KEY", "")
 AI_MODEL = os.environ.get("VIDEO_HUB_AI_MODEL", "mimo-v2.5")
-VISION_BASE_URL = os.environ.get("VIDEO_HUB_VISION_BASE_URL", AI_BASE_URL).rstrip("/")
-VISION_API_KEY = os.environ.get("VIDEO_HUB_VISION_API_KEY", AI_API_KEY)
-VISION_MODEL = os.environ.get("VIDEO_HUB_VISION_MODEL", "")
+VISION_BASE_URL = (os.environ.get("VIDEO_HUB_VISION_BASE_URL") or AI_BASE_URL).strip().rstrip("/")
+VISION_API_KEY = (os.environ.get("VIDEO_HUB_VISION_API_KEY") or AI_API_KEY).strip()
+VISION_MODEL = os.environ.get("VIDEO_HUB_VISION_MODEL", "").strip()
 # 语音转文字：默认在后端进程里按需加载 faster-whisper，不另起常驻 ASR。
 # VIDEO_HUB_ASR_URL 仅作可选的远端覆盖；留空就走本机分段转写。
 WHISPER_MODEL = os.environ.get("VIDEO_HUB_WHISPER_MODEL", "small")

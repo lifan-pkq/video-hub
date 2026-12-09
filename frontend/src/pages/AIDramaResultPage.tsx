@@ -17,8 +17,9 @@ import {
   type DramaShotBoard,
   type DramaShotRetryStage,
 } from '../api'
-import { Alert, Button, Progress, toast } from '../ui'
+import { Alert, Button, confirmDialog, Progress, toast } from '../ui'
 import { WorkbenchLayout } from '../components/WorkbenchLayout'
+import { usePolling } from '../hooks/usePolling'
 import { StatusTag } from './AIDramaPage'
 
 /**
@@ -54,12 +55,11 @@ export default function AIDramaResultPage() {
     setLoading(true)
     setDetail(null)
     setLoadError('')
-    loadDetail()
-    const timer = window.setInterval(() => {
-      loadDetail()
-    }, 4000)
-    return () => window.clearInterval(timer)
+    void loadDetail()
   }, [projectId, loadDetail])
+
+  const isTerminal = detail !== null && ['completed', 'done', 'cancelled', 'failed', 'waiting_review'].includes(detail.status)
+  usePolling(loadDetail, 4000, { enabled: Boolean(projectId) && !isTerminal })
 
   const action = async (kind: 'resume' | 'cancel' | 'delete' | 'start') => {
     if (!detail) return
@@ -74,7 +74,13 @@ export default function AIDramaResultPage() {
         await cancelDramaProject(detail.id)
         toast.success('已请求取消，产物保留可续跑')
       } else {
-        if (!window.confirm('确定删除该项目？项目目录与成片都会被删除。')) return
+        const ok = await confirmDialog({
+          title: '删除漫剧项目',
+          content: '确定删除该项目？项目目录与成片都会被删除，此操作不可恢复。',
+          okText: '删除',
+          danger: true,
+        })
+        if (!ok) return
         await deleteDramaProject(detail.id)
         toast.success('项目已删除')
         goBack()

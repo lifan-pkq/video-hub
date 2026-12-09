@@ -40,7 +40,9 @@ def detect_silence(video_path: Path, log=print) -> list[dict]:
         "-af", "silencedetect=noise=-35dB:d=0.6", "-f", "null", "-",
     ]
     try:
-        result = subprocess.run(command, capture_output=True, text=True)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("FFmpeg 静音检测超时（300s）") from exc
     except OSError as exc:
         raise RuntimeError(f"无法启动 FFmpeg 静音检测：{exc}") from exc
     if result.returncode != 0:

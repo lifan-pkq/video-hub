@@ -30,6 +30,7 @@ import {
   taskSourceTitle,
 } from '../features/edit/studio'
 import { toast } from '../ui'
+import { usePolling } from '../hooks/usePolling'
 
 const CHENZE_REVIEW: Record<string, string> = {
   NO_FIT: '放不进时长 NO_FIT',
@@ -295,9 +296,8 @@ export default function DouyinProducePage() {
   const load = useCallback(async () => {
     if (!jobId) return
     try {
-      const [next, library] = await Promise.all([fetchJob(jobId), fetchVideos().catch(() => [] as Video[])])
+      const next = await fetchJob(jobId)
       setJob(next)
-      setVideos(library)
       setError('')
     } catch (cause) {
       setError(errorMessage(cause))
@@ -306,13 +306,11 @@ export default function DouyinProducePage() {
 
   useEffect(() => {
     void load()
+    void fetchVideos().then(setVideos).catch(() => setVideos([]))
   }, [load])
 
-  useEffect(() => {
-    if (!job || !['pending', 'running'].includes(job.status)) return
-    const timer = window.setInterval(() => { void load() }, 2000)
-    return () => window.clearInterval(timer)
-  }, [job, load])
+  const isRunning = job?.status === 'pending' || job?.status === 'running'
+  usePolling(load, 2000, { enabled: Boolean(jobId && isRunning) })
 
   const shorts = job?.result?.shorts || []
   const running = job?.status === 'pending' || job?.status === 'running'

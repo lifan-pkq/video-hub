@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FilmStrip, Plus, Trash, ArrowClockwise, Stop, WarningCircle } from '@phosphor-icons/react'
 import {
@@ -10,7 +10,8 @@ import {
   resumeDramaProject,
   type DramaProjectSummary,
 } from '../api'
-import { Alert, Button, Input, PageHeader, Panel, Progress, Select, Switch, TextArea, toast } from '../ui'
+import { Alert, Button, Input, PageHeader, Panel, Progress, Select, Switch, TextArea, confirmDialog, toast } from '../ui'
+import { usePolling } from '../hooks/usePolling'
 
 const RATIOS = [
   { value: '9:16', label: '9:16 竖屏（抖音）' },
@@ -66,7 +67,6 @@ export default function AIDramaPage() {
   const [loadError, setLoadError] = useState('')
   // 列表里展开查看的失败原因（默认只显示一个失败 icon，点 icon 才展开）
   const [errorOpenId, setErrorOpenId] = useState('')
-  const timerRef = useRef(0)
 
   const loadProjects = useCallback(async () => {
     try {
@@ -78,12 +78,11 @@ export default function AIDramaPage() {
   }, [])
 
   useEffect(() => {
-    loadProjects()
-    timerRef.current = window.setInterval(() => {
-      loadProjects()
-    }, 5000)
-    return () => window.clearInterval(timerRef.current)
+    void loadProjects()
   }, [loadProjects])
+
+  const hasActiveProjects = projects.some((p) => !['completed', 'done', 'cancelled', 'failed', 'waiting_review'].includes(p.status))
+  usePolling(loadProjects, hasActiveProjects ? 5000 : 15000)
 
   const submit = async () => {
     if (novel.trim().length < 200) {
@@ -126,7 +125,13 @@ export default function AIDramaPage() {
         await cancelDramaProject(id)
         toast.success('已请求取消，产物保留可续跑')
       } else {
-        if (!window.confirm('确定删除该项目？项目目录与成片都会被删除。')) return
+        const ok = await confirmDialog({
+          title: '删除漫剧项目',
+          content: '确定删除该项目？项目目录与成片都会被删除，此操作不可恢复。',
+          okText: '删除',
+          danger: true,
+        })
+        if (!ok) return
         await deleteDramaProject(id)
         toast.success('项目已删除')
       }

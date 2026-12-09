@@ -21,9 +21,16 @@ SSH_CMD=(ssh "${SSH_OPTS[@]}" "$SERVER_USER@$SERVER_IP")
 RSYNC_SSH="ssh ${SSH_OPTS[*]}"
 
 echo "=== [1/4] 本地测试与前端构建 ==="
-# 后端跑在项目根目录 venv（systemd：ExecStart=$REMOTE_DIR/.venv/bin/python），backend/ 下没有 .venv
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [[ -z "$PYTHON_BIN" ]]; then
+  if [[ -x "$PROJECT_DIR/backend/.venv/bin/python" ]]; then
+    PYTHON_BIN="$PROJECT_DIR/backend/.venv/bin/python"
+  else
+    PYTHON_BIN="$PROJECT_DIR/.venv/bin/python"
+  fi
+fi
 cd "$PROJECT_DIR/backend"
-VIDEO_HUB_AUTH_MODE=off PYTHONPATH="$PROJECT_DIR" "$PROJECT_DIR/.venv/bin/python" -m unittest discover -s tests -v
+VIDEO_HUB_AUTH_MODE=off PYTHONPATH="$PROJECT_DIR" "$PYTHON_BIN" -m unittest discover -s tests -v
 cd "$PROJECT_DIR/frontend"
 npm run build
 

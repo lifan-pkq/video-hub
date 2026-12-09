@@ -43,7 +43,11 @@ class RemovedLegacyTests(unittest.TestCase):
     def test_narrate_surface_is_not_in_the_workbench(self):
         app = (ROOT / "frontend/src/App.tsx").read_text()
         nav = (ROOT / "frontend/src/nav.ts").read_text()
-        api = (ROOT / "frontend/src/api.ts").read_text()
+        api_dir = ROOT / "frontend/src/api"
+        if api_dir.is_dir():
+            api = "\n".join(p.read_text() for p in sorted(api_dir.glob("*.ts")))
+        else:
+            api = (ROOT / "frontend/src/api.ts").read_text()
         self.assertIn('path="/narrate"', app)
         self.assertIn("NarratePage", app)
         self.assertIn("/narrate", nav)

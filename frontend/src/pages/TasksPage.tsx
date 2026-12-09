@@ -15,6 +15,7 @@ import { Button, EmptyState, PageHeader, Panel, Segment, confirmDialog, toast } 
 import RequestState from '../ui/RequestState'
 import StatusBadge from '../components/StatusBadge'
 import TasksCard, { TaskRowSkeleton } from '../components/TasksCard'
+import { usePolling } from '../hooks/usePolling'
 
 type Filter = 'all' | 'running' | 'done' | 'failed'
 
@@ -63,6 +64,7 @@ export default function TasksPage() {
     if (msg.type === 'snapshot') {
       setTasks(msg.tasks)
       setLoading(false)
+      setHasData(true)
     } else if (msg.type === 'task_updated') {
       const task = msg.task
       setTasks((prev) => {
@@ -78,32 +80,25 @@ export default function TasksPage() {
   }, [])
   useEvents(onEvent)
 
-  // 60s 兜底刷新：防止 WS / 降级轮询丢帧；也保证首屏在 snapshot 到达前有数据
-  useEffect(() => {
-    let dead = false
-    const tick = async () => {
-      try {
-        const list = await fetchTasks()
-        if (!dead) {
-          setTasks(list)
-          setLoading(false)
-          setHasData(true)
-          setLoadError(null)
-        }
-      } catch (error) {
-        if (!dead) {
-          setLoading(false)
-          setLoadError(errorMessage(error))
-        }
-      }
-    }
-    void tick()
-    const timer = window.setInterval(tick, FALLBACK_INTERVAL)
-    return () => {
-      dead = true
-      window.clearInterval(timer)
+  const refreshFallback = useCallback(async () => {
+    try {
+      const list = await fetchTasks()
+      setTasks(list)
+      setLoading(false)
+      setHasData(true)
+      setLoadError(null)
+    } catch (error) {
+      setLoading(false)
+      setLoadError(errorMessage(error))
     }
   }, [])
+
+  // 60s 兜底刷新：防止 WS / 降级轮询丢帧；也保证首屏在 snapshot 到达前有数据
+  useEffect(() => {
+    void refreshFallback()
+  }, [refreshFallback])
+
+  usePolling(refreshFallback, FALLBACK_INTERVAL)
 
   // ================= 展开日志 =================
 

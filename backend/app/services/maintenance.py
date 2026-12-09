@@ -108,6 +108,12 @@ def storage_status() -> dict[str, Any]:
                 log_bytes += item.stat().st_size
             except OSError:
                 pass
+    active_dirs = {
+        name: _tree_stats(DATA_DIR / name)
+        for name in ("jobs", "douyin", "drama", "exports", "motion", "recordings", "understanding", "images")
+    }
+    workspace_files = sum(item["files"] for item in active_dirs.values())
+    workspace_size = sum(item["size"] for item in active_dirs.values())
     return {
         "videos": {
             "count": len(videos),
@@ -115,21 +121,37 @@ def storage_status() -> dict[str, Any]:
             "files_size": _size(VIDEOS_DIR),
             "covers_size": _size(COVERS_DIR),
         },
-        "tasks": {"count": len(tasks), **task_stats},
+        "tasks": {
+            "count": len(tasks),
+            "files": task_stats["files"] + active_dirs["jobs"]["files"],
+            "size": task_stats["size"] + active_dirs["jobs"]["size"],
+        },
         "temp": temp_stats,
         "cache": cache_stats,
         "logs": {"files": logs, "size": log_bytes},
+        "workspace": {"files": workspace_files, "size": workspace_size, "dirs": active_dirs},
         "checked_at": _now(),
     }
 
 
 def _active_work() -> tuple[int, int, int]:
+    from app import jobs as disk_jobs
+    from app.services import drama_store
+
     running_tasks = sum(
         1 for task in list_narration_tasks(200) if task.get("status") in {"queued", "running", "awaiting_review"}
     )
     recording = sum(1 for item in list_recordings() if item.get("status") == "recording")
-    jobs = sum(1 for task in task_manager.list(limit=200) if task.status in {"pending", "running"})
-    return running_tasks, recording, jobs
+    in_memory_jobs = sum(1 for task in task_manager.list(limit=200) if task.status in {"pending", "running"})
+    running_disk_jobs = sum(
+        1 for item in disk_jobs.list_jobs(200) if item.get("status") in {"pending", "running"}
+    )
+    running_drama = sum(
+        1
+        for item in drama_store.list_projects()
+        if item.get("status") in {"planning", "generating", "running", "composing"}
+    )
+    return running_tasks, recording, in_memory_jobs + running_disk_jobs + running_drama
 
 
 # 清理白名单：只允许清空视频库自身的三个目录。目录本身是代码里的

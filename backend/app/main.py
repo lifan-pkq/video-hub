@@ -1,5 +1,6 @@
 """Video Hub：素材、剪辑、AI 创作与成品导出。"""
 import asyncio
+from contextlib import asynccontextmanager
 import sys
 from pathlib import Path
 
@@ -24,7 +25,34 @@ from app.routers import (
 from app.services import drama_store, maintenance as maintenance_service, narrato_import
 from app.services.events import event_hub
 
-app = FastAPI(title="Video Hub", version="2.0.0")
+
+async def _startup() -> list[asyncio.Task]:
+    ensure_dirs()
+    event_hub.bind_loop()
+    fail_interrupted_recordings()
+    fail_interrupted_analyses()
+    fail_interrupted_jobs()
+    drama_store.interrupt_active_projects()
+    maintenance_service.sweep_temp()
+    return [
+        asyncio.create_task(narrato_import.importer_loop()),
+        asyncio.create_task(maintenance_service.maintenance_loop()),
+    ]
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    background_tasks = await _startup()
+    try:
+        yield
+    finally:
+        for task in background_tasks:
+            task.cancel()
+        if background_tasks:
+            await asyncio.gather(*background_tasks, return_exceptions=True)
+
+
+app = FastAPI(title="Video Hub", version="2.0.0", lifespan=_lifespan)
 
 app.add_middleware(auth.AuthMiddleware)
 app.add_middleware(
@@ -85,19 +113,6 @@ app.include_router(profiles.router)
 app.include_router(exports.router)
 app.include_router(motion.router)
 app.include_router(inspirations.router)
-
-
-@app.on_event("startup")
-async def _startup():
-    ensure_dirs()
-    event_hub.bind_loop()
-    fail_interrupted_recordings()
-    fail_interrupted_analyses()
-    fail_interrupted_jobs()
-    drama_store.interrupt_active_projects()
-    maintenance_service.sweep_temp()
-    asyncio.create_task(narrato_import.importer_loop())
-    asyncio.create_task(maintenance_service.maintenance_loop())
 
 
 @app.get("/api/health")

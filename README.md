@@ -145,8 +145,8 @@ Docker Compose 只有 `backend` 和 `web`。镜像里带上 `engine/` 和后端�
 仓库里不再包含这些目录和入口。服务器上已有的 `narratoai/storage` 仍由部署脚本原样保留，只给迁移脚本读，不会再启动。
 
 - `narratoai/` 源码、`edit-narrate/` 旁路、`browser-use-demo/`、`services/asr`、`services/subtitle-preview`。
-- 常驻解说引擎（8601）、共享 ASR（8600）、字幕预览（8502）。转写改到后端进程内按需执行。`/api/narrate` 不再提供。
-- 工作台里的「AI 解说」入口。旧地址 `/narrate` 和 `/narrato` 会回到智能剪辑。
+- 常驻解说引擎（8601）、共享 ASR（8600）、字幕预览（8502）。转写改到后端进程内按需执行。
+- 旧 NarratoAI 自动解说引擎已移除；当前工作台的 `/narrate`（`/api/narrate/tasks`）仅保留基于素材原声的口播文稿审核与渲染，旧地址 `/narrato` 跳转到 `/narrate`。
 - 旧 Streamlit 与 `legacy-tasks` 页面/API。
 - 浏览器自动发布、扫码登录、短信验证码和平台账号页；发布替换为“封面与导出”。
 - 主播监控自动开录；保留手动录制。

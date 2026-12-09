@@ -14,9 +14,11 @@ def _get_conn() -> sqlite3.Connection:
     global _conn
     if _conn is None:
         ensure_dirs()
-        _conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
+        _conn = sqlite3.connect(str(DB_PATH), timeout=30.0, check_same_thread=False)
         _conn.row_factory = sqlite3.Row
         _conn.execute("PRAGMA journal_mode=WAL")
+        _conn.execute("PRAGMA busy_timeout=30000")
+        _conn.execute("PRAGMA synchronous=NORMAL")
         _init_schema(_conn)
     return _conn
 
@@ -68,6 +70,7 @@ def _init_schema(conn: sqlite3.Connection):
             started_at TEXT,
             finished_at TEXT
         );
+        -- legacy: 保留旧表以兼容历史数据库（自动监控主播功能已移除）
         CREATE TABLE IF NOT EXISTS watchers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             platform TEXT NOT NULL,
@@ -102,6 +105,7 @@ def _init_schema(conn: sqlite3.Connection):
             next_run_at TEXT,
             last_result TEXT
         );
+        -- legacy: 保留旧表以兼容历史数据库（自动发布功能已移除）
         CREATE TABLE IF NOT EXISTS publish_records (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             task_id TEXT NOT NULL,
@@ -217,7 +221,7 @@ def add_video(**fields) -> dict:
         cur = conn.execute(f"INSERT INTO videos ({keys}) VALUES ({marks})", list(fields.values()))
         conn.commit()
         row = conn.execute("SELECT * FROM videos WHERE id=?", (cur.lastrowid,)).fetchone()
-        return dict(row)
+        return _video_row(row) or dict(row)
 
 
 def _serialize_json(value) -> str | None:

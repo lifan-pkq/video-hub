@@ -23,6 +23,7 @@ import {
 } from '../api'
 import { Button, EmptyState, Input, Modal, PageHeader, Panel, ProblemAlert, Select, Switch, confirmDialog, toast } from '../ui'
 import RequestState from '../ui/RequestState'
+import { usePolling } from '../hooks/usePolling'
 import StatusBadge from '../components/StatusBadge'
 import AnalysisDocument from '../components/AnalysisDocument'
 
@@ -88,11 +89,7 @@ export default function RecordPage() {
     record.status === 'recording' ||
     (Boolean(record.video_id) && !record.document_ready && record.analysis_status !== 'failed')
   ))
-  useEffect(() => {
-    if (!active) return
-    const timer = window.setInterval(() => void load(), 3000)
-    return () => window.clearInterval(timer)
-  }, [active, load])
+  usePolling(load, 3000, { enabled: active })
 
   const start = async () => {
     const target = url.trim()

@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Checks, DownloadSimple, FilmSlate, Gif, MagnifyingGlass, Plus, Scissors, VideoCamera } from '@phosphor-icons/react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Checks,
+  DownloadSimple,
+  FilmSlate,
+  Gif,
+  MagnifyingGlass,
+  Plus,
+  Scissors,
+  Trash,
+  UploadSimple,
+  VideoCamera,
+} from '@phosphor-icons/react'
 import {
   deleteVideo,
   errorMessage,
   fetchVideos,
   formatDuration,
+  formatRelative,
   formatSize,
   platformLabel,
   renameVideo,
@@ -18,12 +32,14 @@ import RequestState from '../ui/RequestState'
 import {
   Button,
   Checkbox,
+  Drawer,
   Dropzone,
   EmptyState,
   Input,
   Modal,
   PageHeader,
   Select,
+  Tag,
   confirmDialog,
   toast,
 } from '../ui'
@@ -50,12 +66,17 @@ export default function VideosPage() {
   const [previewFailedId, setPreviewFailedId] = useState<number | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [draggingOver, setDraggingOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const trimVideoRef = useRef<HTMLVideoElement>(null)
+
   const [search, setSearch] = useState(() => searchParams.get('q') ?? '')
   const [sourceFilter, setSourceFilter] = useState('all')
+  const [qualityOnly, setQualityOnly] = useState(false)
   const [sortBy, setSortBy] = useState<SortKey>('newest')
   const [selecting, setSelecting] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
+
   const [renaming, setRenaming] = useState<Video | null>(null)
   const [reading, setReading] = useState<Video | null>(null)
   const [renameTitle, setRenameTitle] = useState('')
@@ -153,7 +174,6 @@ export default function VideosPage() {
   }
 
   const openRename = (video: Video) => {
-    setActiveId(null)
     setRenaming(video)
     setRenameTitle(video.title)
   }
@@ -178,49 +198,45 @@ export default function VideosPage() {
     }
   }
 
-  const handleDownload = (video: Video) => {
-    const anchor = document.createElement('a')
-    anchor.href = video.file_url
-    anchor.download = `${video.title}.mp4`
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-  }
-
-  const handleAiEdit = (video: Video) => {
-    navigate('/edit', { state: { videoIds: [video.id] } })
-  }
-
   const openTrim = (video: Video) => {
-    setActiveId(null)
     setTrimTarget(video)
     setTrimStart('0')
-    setTrimEnd(video.duration != null ? String(Math.round(video.duration * 10) / 10) : '')
+    setTrimEnd(video.duration ? String(Math.min(30, Math.round(video.duration * 10) / 10)) : '30')
   }
 
   const trimDuration = trimTarget?.duration ?? null
-  const trimStartNum = parseFloat(trimStart)
-  const trimEndNum = parseFloat(trimEnd)
-  let trimError = ''
-  if (trimTarget) {
-    if (Number.isNaN(trimStartNum) || Number.isNaN(trimEndNum)) trimError = '请输入有效的秒数'
-    else if (trimStartNum < 0) trimError = '开始时间不能小于 0'
-    else if (trimDuration != null && trimEndNum > trimDuration) trimError = `结束时间不能超过视频时长（${formatDuration(trimDuration)}）`
-    else if (trimStartNum >= trimEndNum) trimError = '开始时间必须小于结束时间'
-  }
-  const trimValid = !!trimTarget && trimError === ''
+  const trimStartValue = Number(trimStart)
+  const trimEndValue = Number(trimEnd)
+  const trimError = useMemo(() => {
+    if (!trimTarget) return ''
+    if (!Number.isFinite(trimStartValue) || !Number.isFinite(trimEndValue)) return '请填写有效秒数'
+    if (trimStartValue < 0) return '开始时间不能小于 0'
+    if (trimEndValue <= trimStartValue) return '结束时间必须大于开始时间'
+    if (trimDuration != null && trimEndValue > trimDuration + 0.5) return `结束时间超过视频总长（${formatDuration(trimDuration)}）`
+    return ''
+  }, [trimTarget, trimStartValue, trimEndValue, trimDuration])
+  const trimValid = Boolean(trimTarget) && !trimError
 
   const applyTrimPreset = (seconds: number) => {
     setTrimStart('0')
-    setTrimEnd(String(trimDuration != null ? Math.min(seconds, Math.round(trimDuration * 10) / 10) : seconds))
+    const cap = trimDuration != null ? Math.min(seconds, Math.round(trimDuration * 10) / 10) : seconds
+    setTrimEnd(String(cap))
+  }
+
+  const markTrimPoint = (edge: 'start' | 'end') => {
+    const current = trimVideoRef.current?.currentTime
+    if (current == null || !Number.isFinite(current)) return
+    const rounded = String(Math.round(current * 10) / 10)
+    if (edge === 'start') setTrimStart(rounded)
+    else setTrimEnd(rounded)
   }
 
   const submitTrim = async () => {
     if (!trimTarget || !trimValid) return
     setTrimming(true)
     try {
-      await trimVideo(trimTarget.id, trimStartNum, trimEndNum)
-      toast.success('已生成截取片段')
+      const created = await trimVideo(trimTarget.id, trimStartValue, trimEndValue)
+      toast.success(`已截取新素材「${created.title}」`)
       setTrimTarget(null)
       await load()
     } catch (error) {
@@ -230,24 +246,47 @@ export default function VideosPage() {
     }
   }
 
-  const totalSize = useMemo(() => videos.reduce((sum, video) => sum + video.size, 0), [videos])
-  const sourceOptions = useMemo(() => {
-    const keys = Array.from(new Set(videos.map((video) => video.source_platform ?? 'local')))
-    return [{ value: 'all', label: '全部来源' }, ...keys.map((key) => ({ value: key, label: platformLabel(key) }))]
+  const handleDownload = (video: Video) => {
+    const link = document.createElement('a')
+    link.href = `/api/videos/${video.id}/download`
+    link.download = `${video.title}.mp4`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
+
+  const handleAiEdit = (video: Video) => {
+    setActiveId(null)
+    navigate('/edit', { state: { videoIds: [video.id] } })
+  }
+
+  const totalSize = useMemo(() => videos.reduce((sum, video) => sum + (video.size || 0), 0), [videos])
+
+  const sourcePills = useMemo(() => {
+    const counts = new Map<string, number>()
+    videos.forEach((v) => {
+      const key = v.source_platform ?? 'local'
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    })
+    return [
+      { key: 'all', label: '全部', count: videos.length },
+      ...[...counts.entries()].map(([key, count]) => ({
+        key,
+        label: platformLabel(key),
+        count,
+      })),
+    ]
   }, [videos])
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
     const list = videos.filter((video) => {
-      const searchable = [
-        video.title,
-        video.analysis?.summary,
-        ...(video.analysis?.people ?? []),
-        ...(video.analysis?.scenes ?? []),
-        ...(video.analysis?.emotion_tags ?? []),
-      ].filter(Boolean).join(' ').toLowerCase()
-      if (keyword && !searchable.includes(keyword)) return false
+      if (keyword) {
+        const hay = `${video.title} ${video.analysis?.summary ?? ''} ${video.filename}`.toLowerCase()
+        if (!hay.includes(keyword)) return false
+      }
       if (sourceFilter !== 'all' && (video.source_platform ?? 'local') !== sourceFilter) return false
+      if (qualityOnly && (video.quality_score ?? 0) < 80) return false
       return true
     })
     const sorted = [...list]
@@ -258,29 +297,65 @@ export default function VideosPage() {
       default: sorted.sort((a, b) => b.created_at.localeCompare(a.created_at))
     }
     return sorted
-  }, [videos, search, sourceFilter, sortBy])
+  }, [videos, search, sourceFilter, qualityOnly, sortBy])
+
+  const activeIndex = useMemo(() => filtered.findIndex((video) => video.id === activeId), [filtered, activeId])
+  const active = activeIndex >= 0 ? filtered[activeIndex] : null
+
+  // 检视抽屉打开时支持 ← / → 快速切换上一条/下一条素材
+  useEffect(() => {
+    if (!active || renaming || trimTarget || reading) return
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
+      if (event.key === 'ArrowLeft' && activeIndex > 0) {
+        setPreviewFailedId(null)
+        setActiveId(filtered[activeIndex - 1].id)
+      } else if (event.key === 'ArrowRight' && activeIndex < filtered.length - 1) {
+        setPreviewFailedId(null)
+        setActiveId(filtered[activeIndex + 1].id)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active, activeIndex, filtered, renaming, trimTarget, reading])
 
   const allChecked = filtered.length > 0 && filtered.every((video) => selectedIds.has(video.id))
   const someChecked = filtered.some((video) => selectedIds.has(video.id))
   const toggleSelectAll = () => setSelectedIds(allChecked ? new Set() : new Set(filtered.map((video) => video.id)))
-  const active = filtered.find((video) => video.id === activeId) || null
-  const hasFilters = Boolean(search || sourceFilter !== 'all' || sortBy !== 'newest')
+  const hasFilters = Boolean(search || sourceFilter !== 'all' || qualityOnly || sortBy !== 'newest')
   const clearFilters = () => {
     setSearch('')
     setSourceFilter('all')
+    setQualityOnly(false)
     setSortBy('newest')
   }
 
   return (
-    <>
+    <div
+      className={`min-h-[60vh] rounded-2xl transition-colors ${draggingOver ? 'bg-accent-soft/30 ring-2 ring-accent' : ''}`}
+      onDragOver={(event) => { event.preventDefault(); setDraggingOver(true) }}
+      onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDraggingOver(false) }}
+      onDrop={(event) => {
+        event.preventDefault()
+        setDraggingOver(false)
+        const file = event.dataTransfer.files?.[0]
+        if (file) void handleUpload(file)
+      }}
+    >
       <PageHeader
         title="视频素材库"
-        desc={`${videos.length} 个视频 · ${formatSize(totalSize)}。选择素材后可预览、剪辑或导出。`}
+        desc={`${videos.length} 条视频 · ${formatSize(totalSize)}。支持直接拖入视频上传，点击卡片从右侧检视并支持 ← / → 连看。`}
         extra={(
           <>
-            {videos.length > 0 && !selecting && <Button variant="ghost" icon={<Checks size={16} />} onClick={() => setSelecting(true)}>多选</Button>}
+            {videos.length > 0 && !selecting && (
+              <Button variant="ghost" icon={<Checks size={15} />} onClick={() => setSelecting(true)}>
+                批量管理
+              </Button>
+            )}
             <Link to="/library/import"><Button variant="ghost">导入向导</Button></Link>
-            <Button variant="primary" icon={<Plus size={16} />} loading={uploading} onClick={() => fileInputRef.current?.click()}>上传视频</Button>
+            <Button variant="primary" icon={<Plus size={15} />} loading={uploading} onClick={() => fileInputRef.current?.click()}>
+              上传视频
+            </Button>
           </>
         )}
       />
@@ -297,6 +372,12 @@ export default function VideosPage() {
         }}
       />
 
+      {draggingOver && (
+        <div className="mb-4 flex items-center justify-center gap-2 rounded-xl border border-dashed border-accent bg-accent-soft/40 py-3 text-sm font-medium text-accent">
+          <UploadSimple size={18} /> 松开鼠标，直接上传视频到素材库
+        </div>
+      )}
+
       <RequestState error={loadError} hasData={hasData} loading={loading} onRetry={load} className="mb-4" />
 
       {selecting ? (
@@ -305,54 +386,152 @@ export default function VideosPage() {
           <span className="hidden text-xs text-ink-4 sm:inline">点击卡片切换选择</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" onClick={exitSelecting}>退出多选</Button>
-            <Button size="sm" icon={<FilmSlate size={14} />} disabled={selectedIds.size < 2} onClick={() => navigate('/edit/new', { state: { videoIds: filtered.filter((video) => selectedIds.has(video.id)).map((video) => video.id) } })}>拼接所选</Button>
-            <Button size="sm" variant="danger" disabled={!selectedIds.size} onClick={() => void handleBatchDelete()}>删除</Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<FilmSlate size={14} />}
+              disabled={selectedIds.size !== 1}
+              onClick={() => {
+                const only = filtered.find((video) => selectedIds.has(video.id))
+                if (only) navigate('/edit', { state: { videoIds: [only.id] } })
+              }}
+            >
+              智能剪辑
+            </Button>
+            <Button
+              size="sm"
+              icon={<FilmSlate size={14} />}
+              disabled={selectedIds.size < 2}
+              onClick={() => navigate('/edit/new', { state: { videoIds: filtered.filter((video) => selectedIds.has(video.id)).map((video) => video.id) } })}
+            >
+              拼接所选
+            </Button>
+            <Button size="sm" variant="danger" icon={<Trash size={14} />} disabled={!selectedIds.size} onClick={() => void handleBatchDelete()}>
+              删除
+            </Button>
           </div>
         </div>
       ) : videos.length > 0 ? (
-        <div className="filter-bar">
-          <Input className="min-w-[200px] flex-1" allowClear prefix={<MagnifyingGlass size={16} />} placeholder="搜索标题、人物或内容" aria-label="搜索视频" value={search} onChange={setSearch} />
-          <Select className="w-full sm:w-36" value={sourceFilter} onChange={setSourceFilter} options={sourceOptions} placeholder="来源" />
-          <Select className="w-full sm:w-36" value={sortBy} onChange={(value) => setSortBy(value as SortKey)} options={SORT_OPTIONS} placeholder="排序" />
-          <span className="self-center whitespace-nowrap text-xs text-ink-4">{filtered.length} / {videos.length}</span>
+        <div className="filter-bar flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+          <Input
+            className="min-w-[200px] flex-1"
+            allowClear
+            prefix={<MagnifyingGlass size={15} />}
+            placeholder="搜索标题、AI 摘要或文件名"
+            aria-label="搜索视频"
+            value={search}
+            onChange={setSearch}
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {sourcePills.slice(0, 5).map((pill) => {
+              const on = sourceFilter === pill.key
+              return (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setSourceFilter(pill.key)}
+                  className={`h-7 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                    on
+                      ? 'border-accent bg-accent-soft text-accent'
+                      : 'border-line-soft bg-fill text-ink-3 hover:border-line hover:text-ink-1'
+                  }`}
+                >
+                  {pill.label} <span className="tnum opacity-70">{pill.count}</span>
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => setQualityOnly((v) => !v)}
+              className={`h-7 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                qualityOnly
+                  ? 'border-success/50 bg-success-soft text-success'
+                  : 'border-line-soft bg-fill text-ink-3 hover:border-line hover:text-ink-1'
+              }`}
+            >
+              高质 ≥80
+            </button>
+          </div>
+          <Select className="w-full sm:w-32" value={sortBy} onChange={(value) => setSortBy(value as SortKey)} options={SORT_OPTIONS} placeholder="排序" />
+          <span className="tnum self-center whitespace-nowrap text-xs text-ink-4">{filtered.length} / {videos.length}</span>
         </div>
       ) : null}
 
-      {uploading && <div className="mb-5"><Dropzone accept="video/*" uploading progress={uploadProgress} tip="正在上传并生成素材卡" onFile={handleUpload} /></div>}
+      {uploading && (
+        <div className="mb-5">
+          <Dropzone accept="video/*" uploading progress={uploadProgress} tip="正在上传并生成素材卡" onFile={handleUpload} />
+        </div>
+      )}
 
       {loading && !hasData ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{[0, 1, 2, 3].map((item) => <div key={item} className="skeleton aspect-video" />)}</div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => <div key={item} className="skeleton aspect-video" />)}
+        </div>
       ) : filtered.length ? (
-        <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="视频素材">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="视频素材">
           {filtered.map((video) => {
             const checked = selectedIds.has(video.id)
+            const isCurrent = activeId === video.id
             return (
-              <button
+              <div
                 key={video.id}
-                type="button"
-                aria-pressed={selecting ? checked : undefined}
-                aria-label={selecting ? `${checked ? '取消选择' : '选择'} ${video.title}` : `预览 ${video.title}`}
-                className={`asset-card text-left ${selecting && checked ? 'is-selected' : ''}`}
-                onClick={() => {
-                  if (selecting) toggleSelect(video)
-                  else {
-                    setPreviewFailedId(null)
-                    setActiveId(video.id)
-                  }
-                }}
+                className={`asset-card group relative ${selecting && checked ? 'is-selected' : ''} ${!selecting && isCurrent ? 'border-accent ring-1 ring-accent/50' : ''}`}
               >
-                <span className="asset-thumb aspect-video">
-                  <VideoCamera className="asset-fallback" size={30} />
-                  {video.cover_url && <img src={video.cover_url} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none' }} />}
-                  <span className="timecode">{formatDuration(video.duration)}</span>
-                  {video.quality_score != null && <span className="absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-1 text-[10px] text-white">质量 {Math.round(video.quality_score)}</span>}
-                  {selecting && <span className={`asset-check ${checked ? 'is-on' : ''}`}>{checked && <Checks size={15} weight="bold" />}</span>}
-                </span>
-                <span className="block px-1 pb-1 pt-3">
-                  <strong className="block truncate text-[13px] font-medium text-ink-1">{video.title}</strong>
-                  <span className="mt-1 block truncate text-[11px] text-ink-4">{platformLabel(video.source_platform)} · {formatSize(video.size)}</span>
-                </span>
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={selecting ? checked : undefined}
+                  aria-label={selecting ? `${checked ? '取消选择' : '选择'} ${video.title}` : `预览 ${video.title}`}
+                  className="block w-full text-left"
+                  onClick={() => {
+                    if (selecting) toggleSelect(video)
+                    else {
+                      setPreviewFailedId(null)
+                      setActiveId(video.id)
+                    }
+                  }}
+                >
+                  <span className="asset-thumb aspect-video">
+                    <VideoCamera className="asset-fallback" size={28} />
+                    {video.cover_url && (
+                      <img
+                        src={video.cover_url}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => { event.currentTarget.style.display = 'none' }}
+                      />
+                    )}
+                    <span className="timecode">{formatDuration(video.duration)}</span>
+                    {video.quality_score != null && (
+                      <span className="absolute left-2 top-2 z-10 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                        {Math.round(video.quality_score)} 分
+                      </span>
+                    )}
+                    {selecting && (
+                      <span className={`asset-check ${checked ? 'is-on' : ''}`}>
+                        {checked && <Checks size={13} weight="bold" />}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block px-1.5 pb-1 pt-2.5">
+                    <strong className="block truncate text-[13px] font-medium text-ink-1 group-hover:text-accent">
+                      {video.title}
+                    </strong>
+                    <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-ink-4">
+                      <span className="truncate">{platformLabel(video.source_platform)} · {formatSize(video.size)}</span>
+                      <span className="shrink-0">{formatRelative(video.created_at)}</span>
+                    </span>
+                  </span>
+                </button>
+                {!selecting && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); handleAiEdit(video) }}
+                    className="absolute right-3 top-3 z-20 inline-flex h-7 items-center gap-1 rounded-lg bg-accent px-2 text-[11px] font-medium text-white opacity-0 shadow-card transition-opacity group-hover:opacity-100 focus:opacity-100"
+                  >
+                    <FilmSlate size={12} /> 剪辑
+                  </button>
+                )}
+              </div>
             )
           })}
         </div>
@@ -361,74 +540,175 @@ export default function VideosPage() {
           <EmptyState
             icon={<VideoCamera size={27} />}
             title={videos.length === 0 ? '从第一条视频开始' : '没有匹配的视频'}
-            desc={videos.length === 0 ? '上传本地高清原片，或从分享链接下载。' : '换个关键词，或清空当前筛选。'}
-            action={videos.length === 0 ? <Link to="/download"><Button icon={<DownloadSimple size={15} />}>从链接下载</Button></Link> : <Button variant="ghost" onClick={clearFilters} disabled={!hasFilters}>清空筛选</Button>}
+            desc={videos.length === 0 ? '拖拽本地视频到此处，或从分享链接下载。' : '换个关键词，或清空当前筛选条件。'}
+            action={
+              videos.length === 0
+                ? <Link to="/download"><Button icon={<DownloadSimple size={15} />}>从链接下载</Button></Link>
+                : <Button variant="ghost" onClick={clearFilters} disabled={!hasFilters}>清空筛选</Button>
+            }
           />
-          {videos.length === 0 && <div className="mx-auto max-w-xl px-5 pb-6"><Dropzone accept="video/*" uploading={uploading} progress={uploadProgress} tip="支持常见视频格式，上传后自动生成素材卡" onFile={handleUpload} /></div>}
+          {videos.length === 0 && (
+            <div className="mx-auto max-w-xl px-5 pb-6">
+              <Dropzone accept="video/*" uploading={uploading} progress={uploadProgress} tip="支持 MP4 / MOV / MKV / WebM，上传后自动生成素材卡" onFile={handleUpload} />
+            </div>
+          )}
         </div>
       )}
 
-      <Modal
+      {/* 右侧滑出检视抽屉（支持 ← / → 快速切换） */}
+      <Drawer
         open={!!active}
         onClose={() => setActiveId(null)}
-        title={active?.title ?? '视频预览'}
-        width={1000}
-        fitViewport
-        footer={active ? <><Button variant="ghost" onClick={() => setActiveId(null)}>关闭</Button><Button variant="primary" icon={<FilmSlate size={15} />} onClick={() => handleAiEdit(active)}>智能剪辑</Button></> : undefined}
+        title={active?.title ?? '视频详情'}
+        subtitle={active ? `${platformLabel(active.source_platform)} · ${formatDuration(active.duration)} · ${formatSize(active.size)}` : undefined}
+        width={520}
+        extra={active ? (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={activeIndex <= 0}
+              onClick={() => { setPreviewFailedId(null); setActiveId(filtered[activeIndex - 1].id) }}
+              title="上一条 (←)"
+              aria-label="上一条素材"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-line-soft text-ink-3 hover:bg-fill-deep hover:text-ink-1 disabled:opacity-35"
+            >
+              <ArrowLeft size={14} />
+            </button>
+            <span className="tnum px-1 text-[11px] text-ink-4">{activeIndex + 1}/{filtered.length}</span>
+            <button
+              type="button"
+              disabled={activeIndex >= filtered.length - 1}
+              onClick={() => { setPreviewFailedId(null); setActiveId(filtered[activeIndex + 1].id) }}
+              title="下一条 (→)"
+              aria-label="下一条素材"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-line-soft text-ink-3 hover:bg-fill-deep hover:text-ink-1 disabled:opacity-35"
+            >
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        ) : undefined}
+        footer={active ? (
+          <div className="flex w-full items-center justify-between gap-2">
+            <Button size="sm" variant="text" className="text-danger hover:bg-danger-soft hover:text-danger" icon={<Trash size={14} />} onClick={() => void handleDelete(active)}>
+              删除
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setActiveId(null)}>关闭</Button>
+              <Button size="sm" variant="primary" icon={<FilmSlate size={14} />} onClick={() => handleAiEdit(active)}>
+                进入智能剪辑
+              </Button>
+            </div>
+          </div>
+        ) : undefined}
       >
         {active && (
-          <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.5fr)_minmax(230px,0.65fr)]">
+          <div className="space-y-4">
             {previewFailedId === active.id ? (
-              <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl bg-fill px-6 text-center">
-                <VideoCamera size={32} className="text-ink-4" />
-                <strong className="mt-4 text-sm font-medium text-ink-1">无法读取视频文件</strong>
-                <p className="mt-2 max-w-sm text-xs leading-5 text-ink-3">文件可能已被移动或删除。你仍可以下载原片、查看分析文档，或删除这条失效记录。</p>
+              <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-line-soft bg-fill px-6 text-center">
+                <VideoCamera size={30} className="text-ink-4" />
+                <strong className="mt-3 text-sm font-medium text-ink-1">无法读取视频文件</strong>
+                <p className="mt-1.5 max-w-xs text-xs leading-5 text-ink-3">文件可能已被移动或删除，仍可查看分析文档或删除该记录。</p>
               </div>
             ) : (
-              <video key={active.file_url} src={active.file_url} poster={active.cover_url || undefined} controls playsInline preload="metadata" onError={() => setPreviewFailedId(active.id)} className="max-h-[62vh] w-full rounded-xl bg-black" />
+              <div className="overflow-hidden rounded-xl border border-line-soft bg-black">
+                <video
+                  key={active.file_url}
+                  src={active.file_url}
+                  poster={active.cover_url || undefined}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onError={() => setPreviewFailedId(active.id)}
+                  className="max-h-[340px] w-full object-contain"
+                />
+              </div>
             )}
-            <div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-4">
-                <span>{platformLabel(active.source_platform)}</span><span className="tnum">{formatDuration(active.duration)}</span><span>{formatSize(active.size)}</span>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {active.width && active.height && <Tag color="gray">{active.width}×{active.height}</Tag>}
+              {active.quality_score != null && (
+                <Tag color={active.quality_score >= 80 ? 'green' : 'orange'}>画质 {Math.round(active.quality_score)} 分</Tag>
+              )}
+              {active.analysis_status === 'running' && <Tag color="accent">AI 理解分析中…</Tag>}
+              {(active.analysis_status === 'success' || active.analysis_status === 'partial') && <Tag color="blue">已生成内容文档</Tag>}
+            </div>
+
+            {active.analysis?.summary && (
+              <div className="rounded-xl border border-line-soft bg-fill p-3.5 text-xs leading-relaxed text-ink-2">
+                {active.analysis.summary}
               </div>
-              {active.analysis?.summary && <p className="mt-4 text-[13px] leading-6 text-ink-2">{active.analysis.summary}</p>}
-              {active.analysis_status === 'running' && <p className="mt-4 text-xs text-accent">正在生成内容分析文档…</p>}
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <Button size="sm" onClick={() => navigate('/export', { state: { videoId: active.id } })}>封面与导出</Button>
-                <Button size="sm" icon={<Scissors size={14} />} onClick={() => openTrim(active)}>截取片段</Button>
-                <Button size="sm" icon={<Gif size={14} />} onClick={() => navigate(`/motion?video=${active.id}`)}>转动图</Button>
-                <Button size="sm" icon={<DownloadSimple size={14} />} onClick={() => handleDownload(active)}>下载原片</Button>
-                <Button size="sm" variant="ghost" onClick={() => openRename(active)}>重命名</Button>
-                {(active.analysis_status === 'success' || active.analysis_status === 'partial') && <Button size="sm" variant="ghost" onClick={() => { setReading(active); setActiveId(null) }}>分析文档</Button>}
-              </div>
-              <Button size="sm" variant="text" className="mt-3 text-danger" onClick={() => void handleDelete(active)}>删除视频</Button>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button size="sm" variant="secondary" onClick={() => navigate('/export', { state: { videoId: active.id } })}>
+                封面与导出
+              </Button>
+              <Button size="sm" variant="secondary" icon={<Scissors size={14} />} onClick={() => openTrim(active)}>
+                截取片段
+              </Button>
+              <Button size="sm" variant="secondary" icon={<Gif size={14} />} onClick={() => navigate(`/motion?video=${active.id}`)}>
+                视频转动图
+              </Button>
+              <Button size="sm" variant="secondary" icon={<DownloadSimple size={14} />} onClick={() => handleDownload(active)}>
+                下载原片
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => openRename(active)}>
+                重命名
+              </Button>
+              {(active.analysis_status === 'success' || active.analysis_status === 'partial') && (
+                <Button size="sm" variant="ghost" onClick={() => { setReading(active); setActiveId(null) }}>
+                  查看分析文档
+                </Button>
+              )}
             </div>
           </div>
         )}
-      </Modal>
+      </Drawer>
 
+      {/* 无损截取弹窗（支持当前播放时间一键打点 In/Out） */}
       <Modal
         open={!!trimTarget}
         onClose={() => setTrimTarget(null)}
-        title={`截取片段${trimTarget ? ` · ${trimTarget.title}` : ''}`}
-        width={640}
+        title={`无损截取片段${trimTarget ? ` · ${trimTarget.title}` : ''}`}
+        width={680}
         footer={(
           <div className="flex w-full flex-col items-end gap-1.5">
-            <div className="flex gap-2"><Button variant="ghost" onClick={() => setTrimTarget(null)}>取消</Button><Button variant="primary" icon={<Scissors size={15} />} loading={trimming} disabled={!trimValid} onClick={() => void submitTrim()}>开始截取</Button></div>
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={() => setTrimTarget(null)}>取消</Button>
+              <Button variant="primary" icon={<Scissors size={14} />} loading={trimming} disabled={!trimValid} onClick={() => void submitTrim()}>
+                开始截取
+              </Button>
+            </div>
             {trimError && <p className="m-0 text-xs text-danger">{trimError}</p>}
           </div>
         )}
       >
         {trimTarget && (
-          <>
-            <video src={trimTarget.file_url} controls className="max-h-[40vh] w-full rounded-lg bg-black" />
-            <div className="mt-3 text-xs text-ink-3">共 <span className="tnum">{formatDuration(trimDuration)}</span></div>
-            <div className="mt-3 flex flex-wrap items-end gap-3">
-              <label className="w-[140px]"><span className="mb-1.5 block text-xs text-ink-3">开始（秒）</span><Input type="number" step={0.5} min={0} value={trimStart} onChange={setTrimStart} placeholder="0" /></label>
-              <label className="w-[140px]"><span className="mb-1.5 block text-xs text-ink-3">结束（秒）</span><Input type="number" step={0.5} min={0} value={trimEnd} onChange={setTrimEnd} placeholder={trimDuration != null ? String(trimDuration) : '结束秒数'} /></label>
-              <div className="flex gap-2">{TRIM_PRESETS.map((seconds) => <Button key={seconds} size="sm" onClick={() => applyTrimPreset(seconds)}>前 {seconds}s</Button>)}</div>
+          <div className="space-y-3.5">
+            <video ref={trimVideoRef} src={trimTarget.file_url} controls className="max-h-[40vh] w-full rounded-xl bg-black" />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
+              <span>总时长 <strong className="tnum text-ink-1">{formatDuration(trimDuration)}</strong></span>
+              <div className="flex flex-wrap gap-1.5">
+                <Button size="sm" variant="secondary" onClick={() => markTrimPoint('start')}>设为起点 (In)</Button>
+                <Button size="sm" variant="secondary" onClick={() => markTrimPoint('end')}>设为终点 (Out)</Button>
+                {TRIM_PRESETS.map((seconds) => (
+                  <Button key={seconds} size="sm" variant="ghost" onClick={() => applyTrimPreset(seconds)}>
+                    前 {seconds}s
+                  </Button>
+                ))}
+              </div>
             </div>
-          </>
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                <span className="mb-1.5 block text-xs text-ink-3">开始时间（秒）</span>
+                <Input type="number" step={0.5} min={0} value={trimStart} onChange={setTrimStart} placeholder="0" />
+              </label>
+              <label>
+                <span className="mb-1.5 block text-xs text-ink-3">结束时间（秒）</span>
+                <Input type="number" step={0.5} min={0} value={trimEnd} onChange={setTrimEnd} placeholder={trimDuration != null ? String(trimDuration) : '结束秒数'} />
+              </label>
+            </div>
+          </div>
         )}
       </Modal>
 
@@ -436,7 +716,12 @@ export default function VideosPage() {
         open={!!renaming}
         onClose={() => setRenaming(null)}
         title="重命名视频"
-        footer={<><Button variant="ghost" onClick={() => setRenaming(null)}>取消</Button><Button variant="primary" loading={renameSaving} onClick={() => void submitRename()}>保存名称</Button></>}
+        footer={(
+          <>
+            <Button variant="ghost" onClick={() => setRenaming(null)}>取消</Button>
+            <Button variant="primary" loading={renameSaving} onClick={() => void submitRename()}>保存名称</Button>
+          </>
+        )}
       >
         <Input
           value={renameTitle}
@@ -448,7 +733,8 @@ export default function VideosPage() {
           onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter') void submitRename() }}
         />
       </Modal>
+
       <AnalysisDocument videoId={reading?.id ?? null} title={reading?.title} onClose={() => setReading(null)} />
-    </>
+    </div>
   )
 }

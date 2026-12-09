@@ -255,7 +255,7 @@ export default function AIDramaResultPage() {
           <p className="text-sm text-ink-2">第 {selectedEpisode.index} 集 · {selectedEpisode.title}{selectedEpisode.duration ? ` · ${formatDuration(selectedEpisode.duration)}` : ''}</p>
           {selectedEpisode.summary && <p className="text-sm text-ink-3">{selectedEpisode.summary}</p>}
           {selectedEpisode.video_url ? (
-            <video src={selectedEpisode.video_url} controls className="stage-inline-video" />
+            <video src={selectedEpisode.video_url} controls className="max-h-[420px] w-full rounded-xl bg-black" />
           ) : (
             <p className="studio-empty">第 {selectedEpisode.index} 集成片未生成：还有 {episodeFailed.length} 镜视频未完成，全部视频完成后自动合成。</p>
           )}

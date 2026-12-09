@@ -15,7 +15,7 @@ const Input = forwardRef<HTMLInputElement, Props>(function Input(
 ) {
   return (
     <div
-      className={`vh-control flex h-10 items-center gap-2 rounded-[10px] border border-line bg-fill px-3 transition-colors focus-within:border-accent focus-within:bg-transparent ${className}`}
+      className={`vh-control flex h-9 items-center gap-2 rounded-lg border border-line bg-fill px-3 transition-colors focus-within:border-accent focus-within:bg-elevated ${className}`}
     >
       {prefix && <span className="flex shrink-0 items-center text-ink-3">{prefix}</span>}
       <input

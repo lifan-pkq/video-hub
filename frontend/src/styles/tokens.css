@@ -1,0 +1,102 @@
+/* ============================================================
+   Video Hub Design System 2.0 — Pro Creator Studio Tokens
+   Dark-first neutral studio canvas + crisp hairline borders
+   ============================================================ */
+
+@layer base {
+  :root {
+    --sidebar-width: 220px;
+    --sidebar-rail: 64px;
+    --topbar-height: 52px;
+    --content-width: 1360px;
+
+    /* 兼容旧变量别名 */
+    --bg: var(--bg-canvas);
+    --surface: var(--bg-surface);
+    --raise: var(--bg-elevated);
+    --border: var(--border-default);
+    --border-soft: var(--border-subtle);
+    --fill: var(--bg-subtle);
+    --fill-deep: var(--bg-hover);
+    --ink-1: var(--text-primary);
+    --ink-2: var(--text-secondary);
+    --ink-3: var(--text-muted);
+    --ink-4: var(--text-faint);
+  }
+
+  /* 默认深色：暗房创作工作室 */
+  html.dark {
+    --bg-canvas: #0b0c0e;
+    --bg-surface: #121417;
+    --bg-elevated: #191c21;
+    --bg-subtle: rgba(255, 255, 255, 0.04);
+    --bg-hover: rgba(255, 255, 255, 0.075);
+
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-default: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.22);
+
+    --text-primary: #f4f5f7;
+    --text-secondary: #b6bdc8;
+    --text-muted: #7f8794;
+    --text-faint: #575e6b;
+
+    --accent: #f26b3a;
+    --accent-hover: #ff7e4f;
+    --accent-active: #d95728;
+    --accent-soft: rgba(242, 107, 58, 0.14);
+    --accent-ring: rgba(242, 107, 58, 0.36);
+
+    --success: #34d399;
+    --success-soft: rgba(52, 211, 153, 0.13);
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.13);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.13);
+    --info: #60a5fa;
+    --info-soft: rgba(96, 165, 250, 0.13);
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --shadow-pop: 0 24px 64px rgba(0, 0, 0, 0.62);
+    --mask: rgba(4, 6, 8, 0.74);
+    color-scheme: dark;
+  }
+
+  /* 日间浅色：纯净纸面工作室 */
+  html:not(.dark) {
+    --bg-canvas: #f5f6f8;
+    --bg-surface: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-subtle: rgba(15, 23, 42, 0.035);
+    --bg-hover: rgba(15, 23, 42, 0.068);
+
+    --border-subtle: rgba(15, 23, 42, 0.075);
+    --border-default: rgba(15, 23, 42, 0.13);
+    --border-strong: rgba(15, 23, 42, 0.24);
+
+    --text-primary: #111418;
+    --text-secondary: #434b57;
+    --text-muted: #667080;
+    --text-faint: #8e98a8;
+
+    --accent: #d95322;
+    --accent-hover: #c24518;
+    --accent-active: #a63a13;
+    --accent-soft: rgba(217, 83, 34, 0.1);
+    --accent-ring: rgba(217, 83, 34, 0.28);
+
+    --success: #059669;
+    --success-soft: rgba(5, 150, 105, 0.11);
+    --warning: #d97706;
+    --warning-soft: rgba(217, 119, 6, 0.11);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.1);
+    --info: #2563eb;
+    --info-soft: rgba(37, 99, 235, 0.1);
+
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-pop: 0 24px 64px rgba(15, 23, 42, 0.18);
+    --mask: rgba(15, 23, 42, 0.45);
+    color-scheme: light;
+  }
+}

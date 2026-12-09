@@ -305,8 +305,8 @@ export default function AIMediaPage() {
   const videoResult = (videoTask?.result ?? {}) as { video?: Video; video_url?: string; saved_to_library?: boolean; title?: string; duration?: number; size?: number; consistency?: { status: string; score?: number; reason?: string } }
   const generatedVideo = videoResult.video ?? null
   const generatedVideoUrl = generatedVideo?.file_url || (videoResult.saved_to_library === false ? videoResult.video_url : '')
-  const imageClass = 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] ' + (tab === 'image' ? 'bg-surface text-ink-1 shadow-sm' : 'text-ink-3')
-  const videoClass = 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] ' + (tab === 'video' ? 'bg-surface text-ink-1 shadow-sm' : 'text-ink-3')
+  const imageClass = 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ' + (tab === 'image' ? 'bg-elevated text-ink-1 shadow-card ring-1 ring-line' : 'text-ink-3 hover:text-ink-1')
+  const videoClass = 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ' + (tab === 'video' ? 'bg-elevated text-ink-1 shadow-card ring-1 ring-line' : 'text-ink-3 hover:text-ink-1')
 
   return (
     <>
@@ -359,7 +359,7 @@ export default function AIMediaPage() {
                     {imageRefs.map((item, index) => (
                       <div key={item.name} className="group relative h-14 w-14 overflow-hidden rounded-lg border border-line-soft">
                         <img src={refValue(item)} alt="参考图" className="h-full w-full object-cover" />
-                        <button type="button" onClick={() => removeRef(setImageRefs, imageRefs, index)} className="absolute right-0 top-0 hidden h-4 w-4 items-center justify-center rounded-bl bg-black/70 text-[10px] text-white group-hover:flex">×</button>
+                        <button type="button" aria-label="移除参考图" onClick={() => removeRef(setImageRefs, imageRefs, index)} className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-[10px] text-white opacity-90 hover:bg-danger">×</button>
                       </div>
                     ))}
                   </div>
@@ -461,7 +461,7 @@ export default function AIMediaPage() {
                     <Button size="sm" variant="ghost" onClick={() => openPicker('video')}>从图片素材选择</Button>
                   </div>
                   <input type="file" accept="image/*" multiple className="block w-full text-[11px] text-ink-3 file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-[11px] file:text-accent" onChange={(event) => { void uploadRefs(event.target.files, setVideoRefs, videoRefs, 5); event.currentTarget.value = '' }} />
-                  {videoRefs.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{videoRefs.map((item, index) => <div key={item.name} className="group relative h-14 w-14 overflow-hidden rounded-lg border border-line-soft"><img src={refValue(item)} alt="参考图" className="h-full w-full object-cover" /><button type="button" onClick={() => removeRef(setVideoRefs, videoRefs, index)} className="absolute right-0 top-0 hidden h-4 w-4 items-center justify-center rounded-bl bg-black/70 text-[10px] text-white group-hover:flex">×</button></div>)}</div>}
+                  {videoRefs.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{videoRefs.map((item, index) => <div key={item.name} className="group relative h-14 w-14 overflow-hidden rounded-lg border border-line-soft"><img src={refValue(item)} alt="参考图" className="h-full w-full object-cover" /><button type="button" aria-label="移除参考图" onClick={() => removeRef(setVideoRefs, videoRefs, index)} className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-[10px] text-white opacity-90 hover:bg-danger">×</button></div>)}</div>}
                 </div>
               )}
               <div className="grid gap-3 sm:grid-cols-2">

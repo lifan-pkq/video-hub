@@ -1,0 +1,81 @@
+/* @xzdarcy/react-timeline-editor 主题适配 */
+@layer components {
+  .vh-timeline-wrap .timeline-editor {
+    width: 100%;
+    height: 184px;
+    background: var(--bg-canvas);
+    font-family: inherit;
+  }
+  .vh-timeline-wrap .timeline-editor-time-area {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .vh-timeline-wrap .timeline-editor-time-unit {
+    border-right-color: var(--border-subtle);
+  }
+  .vh-timeline-wrap .timeline-editor-time-unit-scale {
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .vh-timeline-wrap .timeline-editor-edit-row {
+    background-image: linear-gradient(var(--border-subtle), var(--border-subtle));
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+    background-position: bottom;
+  }
+  .vh-timeline-wrap .timeline-editor-action {
+    border-radius: 7px;
+    overflow: hidden;
+    background: transparent;
+  }
+  .vh-timeline-wrap .timeline-editor-action-left-stretch::after,
+  .vh-timeline-wrap .timeline-editor-action-right-stretch::after {
+    border-color: rgba(255, 255, 255, 0.78);
+  }
+  .vh-timeline-wrap .timeline-editor-cursor-top {
+    background: var(--accent);
+  }
+  .vh-timeline-wrap .timeline-editor-cursor-area {
+    border-color: var(--accent);
+  }
+  .vh-timeline-wrap .timeline-editor-drag-line {
+    border-color: var(--accent);
+  }
+  .vh-timeline-wrap .vh-tl-clip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 100%;
+    padding: 0 9px;
+    font-size: 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border-default);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    cursor: grab;
+    user-select: none;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .vh-timeline-wrap .vh-tl-clip:active { cursor: grabbing; }
+  .vh-timeline-wrap .vh-tl-clip.is-active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, var(--bg-elevated));
+  }
+  .vh-timeline-wrap .vh-tl-clip.is-transition {
+    border-style: dashed;
+    border-color: var(--accent);
+  }
+  .vh-timeline-wrap .vh-tl-clip-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vh-timeline-wrap .vh-tl-clip-dur {
+    flex-shrink: 0;
+    font-size: 10px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
